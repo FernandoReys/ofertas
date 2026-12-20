@@ -1,0 +1,25 @@
+{
+  "name": "ofertas",
+  "version": "0.1.0",
+  "description": "Ofertas de afiliado no grupo do WhatsApp: painel no celular, aprovação, busca automática (API Shopee) e bot com horários",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "configurar": "node scripts/configurar.mjs",
+    "testar": "node src/testar.js",
+    "buscar": "node src/buscar.js",
+    "adicionar": "node src/adicionar.js",
+    "demo": "node src/buscar.js --demo",
+    "pendentes": "node src/listar.js",
+    "painel": "node src/painel.js",
+    "bot": "node src/bot.js",
+    "publicar": "node scripts/publicar.mjs",
+    "demo-painel": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.8"
+  }
+}

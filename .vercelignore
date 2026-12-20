@@ -1,0 +1,10 @@
+# Nunca enviar para a Vercel: segredos, sessão do WhatsApp e dados locais
+.env
+.wwebjs_auth/
+.wwebjs_cache/
+dados/
+node_modules/
+imagens/
+scripts/
+supabase/
+iniciar-bot.cmd

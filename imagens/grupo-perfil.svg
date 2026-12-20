@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a2a"/>
+      <stop offset="0.55" stop-color="#ff5a36"/>
+      <stop offset="1" stop-color="#e0263f"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.5" cy="0.38" r="0.55">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="porcento" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6a33"/>
+      <stop offset="1" stop-color="#e0263f"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#7a0f1f" flood-opacity="0.35"/>
+    </filter>
+    <path id="estrela" d="M0 -1 C0.12 -0.12 0.12 -0.12 1 0 C0.12 0.12 0.12 0.12 0 1 C-0.12 0.12 -0.12 0.12 -1 0 C-0.12 -0.12 -0.12 -0.12 0 -1 Z"/>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#fundo)"/>
+  <rect width="1080" height="1080" fill="url(#brilho)"/>
+
+  <!-- brilhos -->
+  <g fill="#fff">
+    <use href="#estrela" transform="translate(250 300) scale(34)" opacity="0.9"/>
+    <use href="#estrela" transform="translate(830 260) scale(26)" opacity="0.8"/>
+    <use href="#estrela" transform="translate(860 560) scale(18)" opacity="0.7"/>
+    <use href="#estrela" transform="translate(215 600) scale(20)" opacity="0.7"/>
+    <use href="#estrela" transform="translate(720 140) scale(14)" opacity="0.6"/>
+  </g>
+
+  <!-- sacola -->
+  <g transform="translate(540 450)" filter="url(#sombra)">
+    <path d="M -92 -112 V -150 A 92 92 0 0 1 92 -150 V -112" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+    <path d="M -195 -120 H 195 Q 214 -120 216 -100 L 236 196 Q 238 236 198 236 H -198 Q -238 236 -236 196 L -216 -100 Q -214 -120 -195 -120 Z" fill="#fff"/>
+    <circle cx="-92" cy="-74" r="13" fill="#ffd0c2"/>
+    <circle cx="92" cy="-74" r="13" fill="#ffd0c2"/>
+    <text x="0" y="150" text-anchor="middle" font-family="'Segoe UI Black','Arial Black',sans-serif" font-weight="900" font-size="250" fill="url(#porcento)">%</text>
+  </g>
+
+  <!-- etiqueta -->
+  <g transform="translate(745 330) rotate(18)" filter="url(#sombra)">
+    <path d="M -70 -46 H 52 L 92 0 L 52 46 H -70 Q -84 46 -84 32 V -32 Q -84 -46 -70 -46 Z" fill="#ffd23f"/>
+    <circle cx="52" cy="0" r="9" fill="#ff8a2a"/>
+    <text x="-14" y="17" text-anchor="middle" font-family="'Segoe UI Black','Arial Black',sans-serif" font-weight="900" font-size="46" fill="#b3122e">OFF</text>
+  </g>
+
+  <!-- texto -->
+  <text x="540" y="828" text-anchor="middle" font-family="'Segoe UI Black','Arial Black',sans-serif" font-weight="900" font-size="150" letter-spacing="4" fill="#fff" filter="url(#sombra)">OFERTAS</text>
+  <rect x="380" y="858" width="320" height="76" rx="38" fill="#fff"/>
+  <text x="540" y="912" text-anchor="middle" font-family="'Segoe UI','Arial',sans-serif" font-weight="800" font-size="44" letter-spacing="6" fill="#e0263f">DO DIA</text>
+</svg>

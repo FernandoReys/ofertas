@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ofertas">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icone-192.png">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<title>Ofertas do dia</title>
+<style>
+  :root {
+    --fundo: #0f1115; --sup: #171a21; --sup2: #1f232c; --borda: #2a2f3a; --borda2: #353b48;
+    --texto: #f2f4f7; --fraco: #9aa3b2; --mais-fraco: #6b7383;
+    --laranja: #ff6a33; --laranja-claro: #ff8a2a; --vermelho-marca: #e0263f;
+    --marca: linear-gradient(135deg, #ff8a2a 0%, #ff5a36 55%, #e0263f 100%);
+    --verde: #22c55e; --verde-fundo: rgba(34, 197, 94, .12); --perigo: #f43f5e; --amarelo: #fbbf24;
+    /* prévia no estilo do grupo */
+    --wa-fundo: #0b141a; --wa-bolha: #202c33; --wa-texto: #e9edef; --wa-link: #53bdeb;
+    --raio: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { flex: none; }
+  .oculto { display: none !important; }
+
+  /* ---------- topo ---------- */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(15, 17, 21, .92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--borda);
+    padding: max(10px, env(safe-area-inset-top)) 14px 0; }
+  .topo { max-width: 560px; margin: 0 auto; }
+  .linha-topo { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--marca); display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(255, 90, 54, .35); }
+  .titulo { flex: 1; min-width: 0; }
+  .titulo h1 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.01em; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fraco);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--perigo); flex: none; }
+  .ligar-bot { margin-left: 8px; border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; font-weight: 700;
+    background: var(--verde); color: #06230f; cursor: pointer; }
+  .ligar-bot:disabled { opacity: .6; }
+  .ponto.on { background: var(--verde); box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
+  .icone-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup);
+    display: grid; place-items: center; color: var(--fraco); }
+  .icone-btn:active { transform: scale(.95); }
+  .girando svg { animation: girar .8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  .abas { display: flex; gap: 6px; margin: 12px -14px 0; padding: 0 14px 10px; overflow-x: auto; scrollbar-width: none; }
+  .abas::-webkit-scrollbar { display: none; }
+  .aba { flex: none; display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--borda); background: var(--sup); color: var(--fraco); font-size: 13.5px; font-weight: 600; }
+  .aba[aria-selected="true"] { background: var(--texto); border-color: var(--texto); color: #111; }
+  .aba .n { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--sup2); color: var(--texto);
+    font-size: 11.5px; text-align: center; font-variant-numeric: tabular-nums; }
+  .aba[aria-selected="true"] .n { background: #111; color: #fff; }
+  .aba .n.alerta { background: var(--laranja); color: #fff; }
+
+  main { max-width: 560px; margin: 0 auto; padding: 14px 12px calc(110px + env(safe-area-inset-bottom)); }
+
+  /* ---------- blocos ---------- */
+  .bloco { background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; margin-bottom: 14px; }
+  .bloco h2 { margin: 0 0 4px; font-size: 15px; }
+  .bloco p { margin: 0; color: var(--fraco); font-size: 13.5px; }
+  .fila-envio { display: grid; gap: 12px; background: linear-gradient(180deg, rgba(255, 106, 51, .10), rgba(255, 106, 51, .02)), var(--sup);
+    border-color: rgba(255, 106, 51, .35); }
+  .fila-envio .numeros { display: flex; gap: 18px; }
+  .fila-envio .num b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .fila-envio .num span { font-size: 12px; color: var(--fraco); }
+  .ultimo-cmd { font-size: 12.5px; color: var(--fraco); }
+
+  .vazio { text-align: center; color: var(--fraco); padding: 48px 20px; }
+  .vazio .ilustra { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; background: var(--sup);
+    border: 1px solid var(--borda); display: grid; place-items: center; color: var(--laranja); }
+  .vazio b { color: var(--texto); }
+
+  .esqueleto { height: 340px; border-radius: var(--raio); margin-bottom: 16px;
+    background: linear-gradient(100deg, var(--sup) 30%, var(--sup2) 50%, var(--sup) 70%); background-size: 300% 100%;
+    animation: brilho 1.2s ease-in-out infinite; }
+  @keyframes brilho { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+  /* ---------- cartões ---------- */
+  .card { background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio); margin-bottom: 16px; overflow: hidden; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 0; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 9px; font-size: 12px;
+    background: var(--sup2); color: var(--fraco); border: 1px solid var(--borda); }
+  .chip.off { color: #4ade80; background: var(--verde-fundo); border-color: rgba(34, 197, 94, .3); font-weight: 650; }
+  .chip.marca { color: #fff; background: var(--marca); border: 0; font-weight: 650; }
+  .chip.alerta { color: var(--amarelo); background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .3); }
+
+  .chat { background: var(--wa-fundo); margin: 12px; border-radius: 12px; padding: 10px; }
+  .bolha { background: var(--wa-bolha); color: var(--wa-texto); border-radius: 10px; border-top-left-radius: 2px; padding: 4px; max-width: 100%; }
+  .foto { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; background: #182229; }
+  .semfoto { display: grid; place-items: center; gap: 4px; aspect-ratio: 3 / 1; border-radius: 7px; background: #182229;
+    color: #8696a0; font-size: 13px; }
+  .legenda { padding: 7px 8px 5px; overflow-wrap: anywhere; font-size: 14.5px; }
+  .legenda a { color: var(--wa-link); }
+
+  .acoes { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 8px; padding: 0 12px 12px; }
+  .acoes.duas { grid-template-columns: 1fr 1fr; }
+  .mais { display: flex; justify-content: center; gap: 4px; border-top: 1px solid var(--borda); padding: 4px; }
+  .mais button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--fraco);
+    font-size: 13px; padding: 9px 10px; border-radius: 10px; }
+  .mais button:active { background: var(--sup2); }
+  .mais .perigo { color: var(--perigo); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 10px 14px;
+    border-radius: 14px; border: 1px solid var(--borda2); background: var(--sup2); color: var(--texto); font-weight: 650; }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .55; }
+  .btn.principal { background: var(--marca); border: 0; color: #fff; box-shadow: 0 6px 18px rgba(255, 90, 54, .28); }
+  .btn.aprovar { background: var(--verde); border: 0; color: #06230f; }
+  .btn.perigo { color: var(--perigo); }
+  .btn.bloco-inteiro { width: 100%; }
+
+  /* rascunho: preencher no próprio cartão */
+  .rasc { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px; }
+  .rasc .mini { width: 88px; height: 88px; border-radius: 12px; object-fit: cover; background: var(--sup2); }
+  .rasc .mini.vazia { display: grid; place-items: center; color: var(--mais-fraco); }
+  .rasc .nome { font-weight: 650; font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rasc .nome.falta { color: var(--amarelo); font-weight: 500; }
+  .rasc .link { font-size: 12px; color: var(--mais-fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .rapido { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; }
+  .rapido input { min-height: 46px; }
+  .rapido .horario { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--fraco); }
+  .rapido .horario input { min-height: 42px; }
+  .chip.agenda { color: #93c5fd; background: rgba(59, 130, 246, .12); border-color: rgba(59, 130, 246, .35); font-weight: 650; }
+
+  /* ---------- barra de baixo ---------- */
+  .barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(15, 17, 21, .94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--borda);
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom)); }
+  .barra-baixo div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+
+  .aviso { position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+    display: flex; gap: 14px; align-items: center; width: max-content; max-width: calc(100% - 24px);
+    background: var(--texto); color: #111; padding: 11px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    font-size: 14px; font-weight: 550; }
+  .aviso button { background: none; border: 0; color: var(--vermelho-marca); font-weight: 750; padding: 4px; }
+
+  /* ---------- janelas ---------- */
+  dialog { width: 100%; max-width: 560px; max-height: 94dvh; margin: auto auto 0; padding: 0; border: 1px solid var(--borda);
+    border-radius: 22px 22px 0 0; background: var(--sup); color: var(--texto); }
+  @media (min-width: 600px) { dialog { margin: auto; border-radius: 22px; } }
+  dialog::backdrop { background: rgba(0, 0, 0, .65); }
+  dialog form { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
+  .alca { width: 40px; height: 5px; border-radius: 3px; background: var(--borda2); margin: 4px auto 12px; }
+  dialog h2 { margin: 0 0 14px; font-size: 19px; }
+  label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--fraco); font-weight: 550; }
+  input, textarea { display: block; width: 100%; margin-top: 5px; padding: 12px 13px; border: 1px solid var(--borda);
+    border-radius: 12px; background: var(--fundo); color: var(--texto); font-size: 16px; }
+  input::placeholder, textarea::placeholder { color: var(--mais-fraco); }
+  input:focus, textarea:focus { outline: none; border-color: var(--laranja); box-shadow: 0 0 0 3px rgba(255, 106, 51, .18); }
+  textarea { min-height: 150px; resize: vertical; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dica-campo { font-size: 12px; color: var(--mais-fraco); margin: -6px 0 12px; min-height: 1em; }
+  .erro { color: var(--perigo); min-height: 1.2em; margin: 4px 0 8px; font-size: 14px; }
+  .titulo-previa { font-size: 13px; color: var(--fraco); margin: 6px 0; font-weight: 550; }
+  .previa { background: var(--wa-fundo); border-radius: 14px; padding: 10px; margin-bottom: 12px; }
+  .previa .bolha { max-width: 340px; }
+  .rodape-form { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+  .rodape-form.duas { grid-template-columns: 1fr 1.4fr; }
+  .resultado { font-size: 14px; margin: 0 0 12px; }
+  .resultado ul { margin: 6px 0 0; padding-left: 18px; color: var(--fraco); }
+  .resultado li { margin-bottom: 4px; overflow-wrap: anywhere; }
+  .linha-botoes { display: flex; gap: 8px; margin: -4px 0 12px; }
+
+  .login { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: var(--fundo); }
+  .login form { width: 100%; max-width: 340px; text-align: center; }
+  .login .logo { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 16px; }
+  .login h2 { margin: 0 0 6px; font-size: 22px; }
+  .login p { margin: 0 0 20px; color: var(--fraco); font-size: 14px; }
+  .login label { text-align: left; }
+  .login .btn { width: 100%; }
+  [hidden] { display: none !important; }
+  h3.sec { font-size: 15px; margin: 20px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .faixa-demo { background: linear-gradient(90deg, #3b82f6, #6366f1); color: #fff; text-align: center; font-size: 13px; font-weight: 650; padding: 7px 12px; }
+  /* ---------- arte, WhatsApp e editor de imagem ---------- */
+  .previa-link { display: block; color: inherit; text-decoration: none; background: #0b141a; border-radius: 7px; overflow: hidden; }
+  .previa-link .foto { border-radius: 0; }
+  .previa-link-txt { padding: 8px 10px; }
+  .previa-link-txt b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .previa-link-txt span { font-size: 12.5px; color: #8696a0; }
+  .arte-caixa { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 7px; background: #fff; --k: .3; }
+  .arte-caixa .semfoto { height: 100%; aspect-ratio: auto; }
+  .arte-caixa iframe { position: absolute; top: 0; left: 0; width: 1080px; height: 1080px; border: 0; pointer-events: none;
+    transform: scale(var(--k)); transform-origin: 0 0; }
+  select { display: block; width: 100%; margin-top: 5px; padding: 12px 13px; border: 1px solid var(--borda); border-radius: 12px;
+    background: var(--fundo); color: var(--texto); font: inherit; font-size: 16px; }
+  .whats h3 { font-size: 15px; margin: 18px 0 6px; }
+  .w-bloco p { margin: 0 0 8px; }
+  .dica { font-size: 13px; color: var(--fraco); }
+  .alerta-txt { color: var(--amarelo); }
+  .w-linha { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin: 8px 0; }
+  .w-linha input { margin-top: 0; }
+  .w-linha.dupla-btn { grid-template-columns: 1fr 1fr; }
+  #w-codigo-caixa { text-align: center; background: var(--fundo); border: 1px dashed var(--laranja); border-radius: 14px; padding: 14px; margin: 8px 0; }
+  #w-codigo-caixa span { display: block; font-size: 12px; color: var(--fraco); }
+  #w-codigo { font-size: 34px; letter-spacing: 4px; font-family: ui-monospace, Consolas, monospace; }
+  .w-qr { display: grid; place-items: center; }
+  .w-qr img { width: 240px; height: 240px; border-radius: 12px; background: #fff; padding: 6px; }
+  .w-ok { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+  .w-foto { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .w-foto-previa img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: block; }
+  .tela-img { width: 100%; aspect-ratio: 1; border-radius: 14px; touch-action: none; background: #fff; display: block; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--texto); }
+  .check input { width: 20px; height: 20px; margin: 0; flex: none; }
+  .foto-linha { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .foto-linha .btn { margin-bottom: 12px; min-height: 48px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sacola" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1"/><path fill="currentColor" d="M9.6 16.8 14.4 11M10 11.6a.8.8 0 1 0 0-.01M14 16.4a.8.8 0 1 0 0-.01"/></symbol>
+  <symbol id="i-atualizar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 12 16-8-6 16-2-7-8-1Z"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 8h11v12H8zM5 16V4h11"/></symbol>
+  <symbol id="i-partilhar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0-12L8 7m4-4 4 4M5 12v7h14v-7"/></symbol>
+  <symbol id="i-lixo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 3h10v18H7zM11 18h2"/></symbol>
+  <symbol id="i-whats" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20Z"/><path fill="currentColor" d="M9.2 8.5c.3-.6.6-.6.9-.6h.5c.2 0 .4 0 .6.5l.6 1.4c.1.2.1.4 0 .6l-.4.5c-.1.2-.2.3 0 .6.4.7 1.3 1.6 2.1 2 .3.1.4.1.6-.1l.5-.6c.2-.2.3-.2.6-.1l1.4.7c.3.1.4.2.4.4 0 .5-.2 1.1-.7 1.4-.5.3-1.4.5-3.1-.3-1.9-.9-3.2-2.8-3.4-3.1-.2-.3-.9-1.3-.6-2.3Z"/></symbol>
+  <symbol id="i-engrenagem" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8 3.5-.1-1.3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.2-1.3L14.9 3h-3.8l-.4 2.3a8 8 0 0 0-2.2 1.3l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.2 1.3l.4 2.3h3.8l.4-2.3a8 8 0 0 0 2.2-1.3l2.4.9 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9" r="1.5" fill="currentColor"/></symbol>
+</svg>
+
+<div id="faixa-demo" class="faixa-demo" hidden>Demonstração · nada vai para o WhatsApp</div>
+<header>
+  <div class="topo">
+    <div class="linha-topo">
+      <div class="logo"><svg width="22" height="22" style="color:#fff"><use href="#i-sacola"/></svg></div>
+      <div class="titulo">
+        <h1 id="marca">Ofertas do dia</h1>
+        <div class="status" id="status-bot"><span class="ponto"></span><span>Carregando…</span></div>
+      </div>
+      <button class="icone-btn" id="abrir-ajustes" aria-label="Ajustes"><svg width="20" height="20"><use href="#i-engrenagem"/></svg></button>
+      <button class="icone-btn" id="abrir-whats" aria-label="WhatsApp do bot"><svg width="20" height="20"><use href="#i-whats"/></svg></button>
+      <button class="icone-btn" id="atualizar" aria-label="Atualizar"><svg width="20" height="20"><use href="#i-atualizar"/></svg></button>
+    </div>
+    <nav class="abas" role="tablist">
+      <button class="aba" role="tab" data-aba="pendentes" aria-selected="true">Pendentes <span class="n" id="n-pendentes">0</span></button>
+      <button class="aba" role="tab" data-aba="aprovada" aria-selected="false">Na fila <span class="n" id="n-aprovada">0</span></button>
+      <button class="aba" role="tab" data-aba="enviada" aria-selected="false">Enviadas <span class="n" id="n-enviada">0</span></button>
+      <button class="aba" role="tab" data-aba="rejeitada" aria-selected="false">Rejeitadas <span class="n" id="n-rejeitada">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<main id="lista" aria-live="polite">
+  <div class="esqueleto"></div><div class="esqueleto"></div>
+</main>
+
+<nav class="barra-baixo">
+  <div>
+    <button class="btn principal" id="abrir-colar"><svg width="18" height="18"><use href="#i-link"/></svg>Colar links</button>
+    <button class="btn" id="novo"><svg width="18" height="18"><use href="#i-mais"/></svg>Manual</button>
+  </div>
+</nav>
+
+<div class="aviso oculto" id="aviso" role="status"><span id="aviso-texto"></span><button id="desfazer">Desfazer</button></div>
+
+<!-- Senha -->
+<div class="login oculto" id="login">
+  <form id="form-login">
+    <div class="logo"><svg width="34" height="34" style="color:#fff"><use href="#i-sacola"/></svg></div>
+    <h2>Ofertas do dia</h2>
+    <p>Digite a senha do painel para continuar.</p>
+    <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+    <p class="erro" id="erro-login" role="alert"></p>
+    <button class="btn principal" type="submit">Entrar</button>
+  </form>
+</div>
+
+<!-- Colar links -->
+<dialog id="colar">
+  <form id="form-colar" novalidate>
+    <div class="alca"></div>
+    <h2>Colar links</h2>
+    <div class="linha-botoes">
+      <button type="button" class="btn" id="colar-area"><svg width="18" height="18"><use href="#i-copiar"/></svg>Colar da área de transferência</button>
+    </div>
+    <label>Links de afiliado (um ou vários; pode colar o texto todo ou o CSV de "Links em Lote")
+      <textarea name="texto" placeholder="https://s.shopee.com.br/..."></textarea>
+    </label>
+    <div class="resultado" id="resultado-colar" aria-live="polite"></div>
+    <div class="rodape-form duas">
+      <button type="button" class="btn" id="fechar-colar">Fechar</button>
+      <button type="submit" class="btn principal" id="filtrar">Adicionar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Editar / preencher / manual -->
+<dialog id="editor">
+  <form id="form" novalidate>
+    <div class="alca"></div>
+    <h2 id="titulo-editor">Editar oferta</h2>
+    <label>Link de afiliado
+      <input name="link" inputmode="url" autocomplete="off" placeholder="https://s.shopee.com.br/...">
+    </label>
+    <p class="dica-campo" id="dica-link"></p>
+    <label>Nome do produto <input name="nome" autocomplete="off"></label>
+    <div class="dupla">
+      <label>Preço atual <input name="preco" inputmode="decimal" placeholder="34,90"></label>
+      <label>Preço antes <input name="precoOriginal" inputmode="decimal" placeholder="opcional"></label>
+    </div>
+    <label>Horário de envio <input name="agendadoPara" type="datetime-local">
+      <span class="dica-campo">Vazio: vai no próximo horário fixo.</span></label>
+    <label>Observação após o preço <input name="observacao" placeholder="ex.: no pix, frete grátis"></label>
+    <div class="dupla">
+      <label>Cupom <input name="cupom" autocapitalize="characters" placeholder="opcional"></label>
+      <label>Categoria <input name="categoria" placeholder="opcional"></label>
+    </div>
+    <div class="foto-linha">
+      <label>Link da foto <input name="imagem" inputmode="url" autocomplete="off" placeholder="vem sozinho pelo link"></label>
+      <button type="button" class="btn" id="editar-imagem">Editar imagem</button>
+    </div>
+    <label>Como vai para o grupo
+      <select name="formato">
+        <option value="link">Prévia clicável: tocou na imagem, abre a Shopee</option>
+        <option value="arte">Arte: foto + preço + selo (imagem não abre link)</option>
+        <option value="foto">Só a foto (imagem não abre link)</option>
+      </select>
+      <span class="dica-campo" id="dica-formato"></span>
+    </label>
+
+    <p class="titulo-previa">Como vai aparecer no grupo</p>
+    <div class="previa" id="previa"></div>
+    <p class="erro" id="erro" role="alert"></p>
+    <div class="rodape-form">
+      <button type="button" class="btn" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn" id="salvar">Salvar</button>
+      <button type="button" class="btn aprovar" id="salvar-aprovar">Aprovar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Ajustes: marca, envio, números liberados, busca automática -->
+<dialog id="ajustes">
+  <form id="form-ajustes" novalidate>
+    <div class="alca"></div>
+    <h2>Ajustes</h2>
+
+    <h3 class="sec">Marca</h3>
+    <label>Nome (aparece no painel e no selo da arte) <input name="marca" maxlength="40"></label>
+    <label>Última linha das mensagens <input name="rodape" maxlength="120" placeholder="ex.: Agora, na Shopee! (vazio = sem)"></label>
+
+    <h3 class="sec">Envio para o grupo</h3>
+    <label>Horários fixos <input name="horarios" placeholder="09:00, 12:00, 15:00, 18:00, 21:00"></label>
+    <div class="dupla">
+      <label>Ofertas por horário <input name="porHorario" type="number" min="1" max="10" inputmode="numeric"></label>
+      <label>Formato padrão
+        <select name="formato">
+          <option value="link">Prévia clicável</option>
+          <option value="arte">Arte</option>
+          <option value="foto">Só a foto</option>
+        </select>
+      </label>
+    </div>
+    <div class="dupla">
+      <label>Espera mínima entre ofertas (s) <input name="intervaloMin" type="number" min="30" inputmode="numeric"></label>
+      <label>Espera máxima (s) <input name="intervaloMax" type="number" min="30" inputmode="numeric"></label>
+    </div>
+
+    <h3 class="sec">Números que podem mandar links</h3>
+    <p class="dica">Links da Shopee mandados destes números para o WhatsApp do bot entram no painel. Útil quando o bot usa um chip só para o grupo. Um por linha, com DDD.</p>
+    <label><textarea name="numerosLiberados" rows="2" style="min-height:70px" placeholder="11 91234-5678"></textarea></label>
+
+    <h3 class="sec">Busca automática <span class="chip" id="a-api"></span></h3>
+    <p class="dica" id="a-api-dica"></p>
+    <label class="check"><input type="checkbox" name="buscaAtivo"> Buscar ofertas sozinho nos horários abaixo</label>
+    <label class="check"><input type="checkbox" name="aprovarSozinho"> Aprovar sozinho o que passar no filtro (vai direto para a fila)</label>
+    <label>Horários da busca <input name="buscaHorarios" placeholder="08:30, 13:30, 19:30"></label>
+    <label>Palavras-chave (uma por linha) <textarea name="palavras" rows="4" style="min-height:100px" placeholder="fone bluetooth&#10;air fryer&#10;organizador"></textarea></label>
+    <div class="dupla">
+      <label>Desconto mínimo (%) <input name="descontoMinimo" type="number" min="0" max="95" inputmode="numeric"></label>
+      <label>Nota mínima (0 a 5) <input name="notaMinima" type="number" min="0" max="5" step="0.1" inputmode="decimal"></label>
+    </div>
+    <div class="dupla">
+      <label>Vendas mínimas <input name="vendasMinimas" type="number" min="0" inputmode="numeric"></label>
+      <label>Comissão mínima (%) <input name="comissaoMinima" type="number" min="0" max="100" step="0.5" inputmode="decimal"></label>
+    </div>
+    <div class="dupla">
+      <label>Preço máximo (R$, 0 = sem) <input name="precoMaximo" type="number" min="0" inputmode="decimal"></label>
+      <label>Ordem da busca
+        <select name="ordenacao">
+          <option value="2">Mais vendidos</option>
+          <option value="1">Relevância</option>
+          <option value="5">Maior comissão</option>
+          <option value="4">Menor preço</option>
+          <option value="3">Maior preço</option>
+        </select>
+      </label>
+    </div>
+    <div class="dupla">
+      <label>Produtos por palavra <input name="porBusca" type="number" min="1" max="50" inputmode="numeric"></label>
+      <label>Máximo de novas por busca <input name="maxNovas" type="number" min="1" max="100" inputmode="numeric"></label>
+    </div>
+    <button type="button" class="btn bloco-inteiro" id="a-buscar">Salvar e buscar agora</button>
+    <p class="dica" id="a-resultado" style="margin-top:8px; white-space:pre-line"></p>
+
+    <p class="erro" id="erro-ajustes" role="alert"></p>
+    <div class="rodape-form duas">
+      <button type="button" class="btn" id="a-cancelar">Cancelar</button>
+      <button type="submit" class="btn aprovar">Salvar ajustes</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- WhatsApp: conectar, grupo, envios -->
+<dialog id="whats">
+  <form method="dialog" class="whats" onsubmit="return false">
+    <div class="alca"></div>
+    <h2>WhatsApp do bot</h2>
+
+    <section id="w-desligado" class="w-bloco oculto">
+      <p id="w-desligado-texto">O bot está desligado.</p>
+      <p class="dica">O bot roda no seu PC: ele precisa estar ligado para conectar e enviar.</p>
+      <button type="button" class="btn aprovar bloco-inteiro" id="w-ligar">Ligar bot no PC</button>
+    </section>
+
+    <section id="w-abrindo" class="w-bloco oculto">
+      <p>Abrindo o WhatsApp no PC… aguarde alguns segundos.</p>
+    </section>
+
+    <section id="w-conectar" class="w-bloco oculto">
+      <h3>Conectar o WhatsApp</h3>
+      <p class="dica"><b>Neste celular:</b> digite seu número e toque em Gerar código. Depois, no WhatsApp:
+        <b>⋮ &gt; Aparelhos conectados &gt; Conectar aparelho &gt; Conectar com número de telefone</b> e digite o código.</p>
+      <div class="w-linha">
+        <input id="w-telefone" inputmode="tel" autocomplete="tel" placeholder="DDD + número, ex.: 11 91234-5678">
+        <button type="button" class="btn principal" id="w-gerar-codigo">Gerar código</button>
+      </div>
+      <div id="w-codigo-caixa" class="oculto"><span>Seu código</span><b id="w-codigo"></b></div>
+      <p class="dica" style="margin-top:14px"><b>Em outro aparelho:</b> escaneie o QR em Aparelhos conectados &gt; Conectar aparelho.</p>
+      <div id="w-qr" class="w-qr"></div>
+    </section>
+
+    <section id="w-conectado" class="w-bloco oculto">
+      <p class="w-ok"><span class="ponto on"></span><span id="w-numero">Conectado</span></p>
+
+      <h3>Grupo das ofertas</h3>
+      <p class="dica" id="w-grupo-atual"></p>
+      <select id="w-grupo" aria-label="Grupo"></select>
+      <div class="w-linha dupla-btn">
+        <button type="button" class="btn" id="w-atualizar-grupos">Atualizar lista</button>
+        <button type="button" class="btn principal" id="w-usar-grupo">Usar este grupo</button>
+      </div>
+      <p class="dica">★ = você é admin (pode mudar foto e nome).</p>
+
+      <h3>Envios</h3>
+      <p class="dica" id="w-pausa-texto"></p>
+      <button type="button" class="btn bloco-inteiro" id="w-pausar" data-acao="pausar">Pausar envios</button>
+
+      <div id="w-editar-grupo" class="oculto">
+        <h3>Editar o grupo</h3>
+        <p class="dica alerta-txt" id="w-admin-aviso"></p>
+        <label>Nome do grupo <input id="w-nome" maxlength="100"></label>
+        <label>Descrição <textarea id="w-desc" rows="3" style="min-height:90px" placeholder="vazio = não muda"></textarea></label>
+        <div class="w-foto">
+          <div id="w-foto-previa" class="w-foto-previa"></div>
+          <button type="button" class="btn" id="w-trocar-foto">Escolher foto do grupo</button>
+        </div>
+        <button type="button" class="btn aprovar bloco-inteiro" id="w-salvar-grupo">Salvar no WhatsApp</button>
+      </div>
+
+      <button type="button" class="btn perigo bloco-inteiro" id="w-desconectar" style="margin-top:18px">Desconectar este WhatsApp</button>
+    </section>
+
+    <p class="dica" id="w-resultado" style="margin-top:12px"></p>
+    <button type="button" class="btn bloco-inteiro" id="w-fechar" style="margin-top:6px">Fechar</button>
+  </form>
+</dialog>
+
+<!-- Editor de imagem -->
+<dialog id="editor-img">
+  <form method="dialog" onsubmit="return false">
+    <div class="alca"></div>
+    <h2 id="titulo-img">Editar imagem</h2>
+    <canvas id="tela-img" class="tela-img" width="1080" height="1080"></canvas>
+    <p class="dica" style="margin:6px 0 10px">Arraste a foto para enquadrar.</p>
+    <label>Zoom <input id="img-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+    <label>Texto na imagem <input id="img-texto" maxlength="80" placeholder="opcional, ex.: SÓ HOJE!"></label>
+    <div class="dupla">
+      <label>Posição <select id="img-pos"><option value="base">Embaixo</option><option value="topo">Em cima</option></select></label>
+      <label>Estilo <select id="img-cor"><option value="escura">Faixa escura</option><option value="laranja">Faixa laranja</option><option value="sem">Sem faixa</option></select></label>
+    </div>
+    <p class="erro" id="erro-img"></p>
+    <input type="file" id="img-arquivo" accept="image/*" hidden>
+    <div class="rodape-form">
+      <button type="button" class="btn" id="img-cancelar">Cancelar</button>
+      <button type="button" class="btn" id="img-trocar">Trocar foto</button>
+      <button type="button" class="btn aprovar" id="img-usar">Usar imagem</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const estado = { aba: 'pendentes', ofertas: [], info: {}, editando: null, carregado: false };
+const $ = (s) => document.querySelector(s);
+const icone = (nome, t = 18) => `<svg width="${t}" height="${t}"><use href="#i-${nome}"/></svg>`;
+
+// ---------- comunicação ----------
+const CHAVE_SENHA = 'senhaPainelOfertas';
+async function api(url, opcoes = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  const senha = localStorage.getItem(CHAVE_SENHA);
+  if (senha) headers.Authorization = `Bearer ${senha}`;
+  const r = await fetch(url, { headers, ...opcoes });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) {
+    pedirSenha(senha ? 'Senha incorreta ou alterada.' : '');
+    throw new Error('Digite a senha do painel.');
+  }
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+const post = (url, dados, metodo = 'POST') => api(url, { method: metodo, body: JSON.stringify(dados) });
+const urlOferta = (id) => `/api/ofertas/${encodeURIComponent(id)}`;
+
+function pedirSenha(erro) {
+  $('#erro-login').textContent = erro;
+  $('#login').classList.remove('oculto');
+  $('#form-login').senha.focus();
+}
+$('#form-login').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  localStorage.setItem(CHAVE_SENHA, ev.target.senha.value);
+  ev.target.reset();
+  $('#login').classList.add('oculto');
+  await carregar();
+});
+
+// ---------- texto ----------
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// Formatação do WhatsApp: *negrito*, ~riscado~, _itálico_ e links.
+function formatar(texto) {
+  return esc(texto)
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+    .replace(/~([^~\n]+)~/g, '<s>$1</s>')
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>')
+    .replace(/\n/g, '<br>');
+}
+
+// Prévia do link como o WhatsApp mostra: foto grande + nome + site; tocar abre o produto.
+function bolhaLink(imagem, nome, link, texto) {
+  const foto = imagem ? `<img class="foto" src="${esc(imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  return `<div class="bolha"><a class="previa-link" href="${esc(link)}" target="_blank" rel="noopener">${foto}
+    <div class="previa-link-txt"><b>${esc(nome)} | Shopee Brasil</b><span>shopee.com.br</span></div></a>
+    <div class="legenda">${formatar(texto)}</div></div>`;
+}
+
+function bolha(imagem, texto, arte) {
+  if (arte) return `<div class="bolha">${caixaArte(arte)}<div class="legenda">${formatar(texto)}</div></div>`;
+  const foto = imagem
+    ? `<img class="foto" src="${esc(imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=semfoto>Foto não carregou</div>'">`
+    : `<div class="semfoto">${icone('foto', 22)}Sem foto</div>`;
+  return `<div class="bolha">${foto}<div class="legenda">${formatar(texto)}</div></div>`;
+}
+
+const hora = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const precoBR = (v) => (v ? Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
+// Horário marcado: "hoje 14:30", "amanhã 09:00" ou "25/12 18:00" (hora de Brasília, a do celular).
+function quando(iso) {
+  const d = new Date(iso);
+  const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dia = (x) => x.toDateString();
+  const amanha = new Date(Date.now() + 86_400_000);
+  if (dia(d) === dia(new Date())) return `hoje ${hm}`;
+  if (dia(d) === dia(amanha)) return `amanhã ${hm}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hm}`;
+}
+// "14:30" (campo do cartão) → próxima vez que for 14:30: hoje, ou amanhã se já passou.
+function proximaHora(hhmm) {
+  if (!hhmm) return '';
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now() - 60_000) d.setDate(d.getDate() + 1);
+  return d.toISOString();
+}
+// ISO → valor do campo datetime-local ("2026-12-20T14:30") no horário do celular.
+const paraCampo = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const pct = (v) => `${(v * 100).toFixed(1).replace('.', ',').replace(',0', '')}%`;
+const daAba = (o, aba) => (aba === 'pendentes' ? o.status === 'pendente' || o.status === 'rascunho' : o.status === aba);
+
+// ---------- topo ----------
+function renderTopo() {
+  if (estado.info.marca) {
+    $('#marca').textContent = estado.info.marca;
+    document.title = estado.info.marca;
+  }
+  $('#faixa-demo').hidden = !estado.info.demo;
+  const { bot = {}, proximoEnvio } = estado.info;
+  const prox = proximoEnvio ? `próximo envio ${proximoEnvio.dia} ${proximoEnvio.hora}` : '';
+  const texto = bot.online && !bot.grupo ? 'Bot ligado · escolha o grupo (botão WhatsApp)'
+    : bot.online && bot.pausado ? 'Bot ligado · envios PAUSADOS'
+    : bot.aguardandoConexao ? 'WhatsApp desconectado'
+    : bot.online
+    ? `Bot ligado${prox ? ` · ${prox}` : ''}`
+    : bot.ligando ? 'Ligando o bot… (até 2 min)'
+    : `Bot desligado${bot.erro && bot.erro !== 'conectando…' ? ` · ${bot.erro}` : bot.podeLigar ? '' : ' · ligue no PC'}`;
+  const botao = !bot.online && !bot.ativo && bot.podeLigar && !bot.ligando ? '<button class="ligar-bot" id="ligar-bot">Ligar bot</button>' : '';
+  $('#status-bot').innerHTML = `<span class="ponto ${bot.online ? 'on' : ''}"></span><span>${esc(texto)}</span>${botao}`;
+  for (const aba of ['pendentes', 'aprovada', 'enviada', 'rejeitada']) {
+    const n = estado.ofertas.filter((o) => daAba(o, aba)).length;
+    const el = $(`#n-${aba}`);
+    el.textContent = n;
+    el.classList.toggle('alerta', aba === 'pendentes' && n > 0);
+  }
+  document.querySelectorAll('.aba').forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === estado.aba));
+}
+
+// ---------- cartões ----------
+function chips(o, posicao) {
+  const origem = { manual: 'manual', link: 'link colado' }[o.origem] || 'busca automática';
+  return `<div class="meta">
+    ${o.status === 'aprovada' && o.agendadoPara ? `<span class="chip agenda">⏰ ${esc(quando(o.agendadoPara))}</span>` : ''}
+    ${o.status === 'aprovada' && !o.agendadoPara ? `<span class="chip marca">${posicao}º na fila</span>` : ''}
+    ${o.status === 'pendente' && o.agendadoPara ? `<span class="chip agenda">⏰ ${esc(quando(o.agendadoPara))} (ao aprovar)</span>` : ''}
+    ${o.status === 'enviada' ? `<span class="chip off">enviada ${hora(o.enviadaEm)}</span>` : ''}
+    ${o.desconto > 0 ? `<span class="chip off">${o.desconto}% off</span>` : ''}
+    ${o.comissao ? `<span class="chip">comissão ${pct(o.comissao)}</span>` : ''}
+    ${o.tipo === 'categoria' ? '<span class="chip alerta">link de categoria</span>' : ''}
+    <span class="chip">${esc(o.categoria && o.categoria !== 'Manual' ? o.categoria : origem)}</span>
+  </div>`;
+}
+
+function cardRascunho(o) {
+  const id = esc(o.id);
+  const mini = o.imagem
+    ? `<img class="mini" src="${esc(o.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'mini vazia\\'></div>'">`
+    : `<div class="mini vazia">${icone('foto', 24)}</div>`;
+  return `<article class="card" data-id="${id}">
+    ${chips(o)}
+    <div class="rasc">
+      ${mini}
+      <div style="min-width:0">
+        <div class="nome ${o.nome ? '' : 'falta'}">${o.nome ? esc(o.nome) : 'Sem nome: toque em Detalhes'}</div>
+        <div class="link">${esc(o.link)}</div>
+      </div>
+    </div>
+    <div class="rapido">
+      <input data-campo="preco" inputmode="decimal" enterkeyhint="next" placeholder="Preço (ex.: 34,90)" aria-label="Preço atual" value="${o.precoSugerido ? precoBR(o.precoSugerido) : ''}">
+      <input data-campo="precoOriginal" inputmode="decimal" placeholder="Preço antes" aria-label="Preço antes do desconto">
+      <label class="horario">Horário de envio <input data-campo="horario" type="time" aria-label="Horário de envio (opcional)"></label>
+    </div>
+    <div class="acoes">
+      <button class="btn perigo" data-acao="rejeitada" data-id="${id}">Rejeitar</button>
+      <button class="btn" data-acao="editar" data-id="${id}">Detalhes</button>
+      <button class="btn aprovar" data-acao="aprovar-rapido" data-id="${id}">Aprovar</button>
+    </div>
+    <div class="mais">
+      <button data-acao="excluir" data-id="${id}" class="perigo">${icone('lixo', 16)}Excluir</button>
+    </div>
+  </article>`;
+}
+
+function card(o, posicao) {
+  if (o.status === 'rascunho') return cardRascunho(o);
+  const id = esc(o.id);
+  let acoes = '';
+  if (o.status === 'pendente') {
+    acoes = `<div class="acoes">
+      <button class="btn perigo" data-acao="rejeitada" data-id="${id}">Rejeitar</button>
+      <button class="btn" data-acao="editar" data-id="${id}">Editar</button>
+      <button class="btn aprovar" data-acao="aprovada" data-id="${id}">Aprovar</button>
+    </div>`;
+  } else if (o.status !== 'enviada') {
+    acoes = `<div class="acoes duas">
+      <button class="btn" data-acao="pendente" data-id="${id}">Voltar p/ pendentes</button>
+      <button class="btn" data-acao="editar" data-id="${id}">Editar</button>
+    </div>`;
+  }
+  const podeExcluir = o.status === 'pendente' || o.status === 'rejeitada';
+  return `<article class="card" data-id="${id}">
+    ${chips(o, posicao)}
+    <div class="chat">${formatoDe(o) === 'link' ? bolhaLink(o.imagem, o.nome, o.link, o.texto) : bolha(o.imagem, o.texto, formatoDe(o) === 'arte' ? o.id : null)}</div>
+    ${o.erroEnvio && o.status === 'aprovada' ? `<p class="erro" style="padding:0 12px">Falhou no último envio: ${esc(o.erroEnvio)}</p>` : ''}
+    ${acoes}
+    <div class="mais">
+      ${o.status !== 'enviada' ? `<button data-acao="teste" data-id="${id}">${icone('celular', 16)}Testar comigo</button>` : ''}
+      <button data-acao="compartilhar" data-id="${id}">${icone('partilhar', 16)}Compartilhar</button>
+      <button data-acao="copiar" data-id="${id}">${icone('copiar', 16)}Copiar</button>
+      ${podeExcluir ? `<button data-acao="excluir" data-id="${id}" class="perigo">${icone('lixo', 16)}Excluir</button>` : ''}
+    </div>
+  </article>`;
+}
+
+function blocoFilaEnvio(qtd) {
+  const { proximoEnvio, porHorario, bot = {}, comandos = [] } = estado.info;
+  const ultimo = comandos[0];
+  const status = ultimo
+    ? `Último pedido ao bot (${hora(ultimo.criado_em)}): ${ultimo.atendido_em ? esc(ultimo.resultado || 'feito') : bot.online ? 'aguardando o bot…' : 'aguardando: o bot está desligado'}`
+    : '';
+  return `<section class="bloco fila-envio">
+    <div class="numeros">
+      <div class="num"><b>${qtd}</b><span>na fila</span></div>
+      <div class="num"><b>${proximoEnvio ? esc(proximoEnvio.hora) : '—'}</b><span>próximo envio ${proximoEnvio ? esc(proximoEnvio.dia) : ''}</span></div>
+      <div class="num"><b>${porHorario ?? '—'}</b><span>por horário</span></div>
+    </div>
+    <button class="btn principal bloco-inteiro" data-acao="enviar-agora" ${qtd ? '' : 'disabled'}>${icone('enviar')}Enviar agora ao grupo</button>
+    ${status ? `<div class="ultimo-cmd">${status}</div>` : ''}
+  </section>`;
+}
+
+function ordenar(lista, aba) {
+  const por = (campo, desc) => (a, b) => (desc ? -1 : 1) * (a[campo] || '').localeCompare(b[campo] || '');
+  if (aba === 'aprovada') return lista.sort(por('decididoEm'));             // ordem de envio
+  if (aba === 'enviada') return lista.sort(por('enviadaEm', true));
+  if (aba === 'pendentes') return lista.sort((a, b) =>
+    (a.status === 'rascunho' ? 0 : 1) - (b.status === 'rascunho' ? 0 : 1) || por('criadoEm', true)(a, b));
+  return lista.sort(por('decididoEm', true));
+}
+
+const VAZIO = {
+  pendentes: ['link', 'Nada para aprovar', 'Toque em <b>Colar links</b> e cole os links de afiliado da Shopee.'],
+  aprovada: ['enviar', 'Fila de envio vazia', 'Aprove ofertas em <b>Pendentes</b> para o bot mandar nos horários.'],
+  enviada: ['sacola', 'Nenhuma oferta enviada ainda', 'O que o bot mandar ao grupo aparece aqui.'],
+  rejeitada: ['lixo', 'Nenhuma oferta rejeitada', ''],
+};
+
+function render() {
+  renderTopo();
+  if (!estado.carregado) return;
+  // Guarda o que está digitado nos cartões de rascunho para não perder ao atualizar.
+  const digitado = {};
+  document.querySelectorAll('.card[data-id] .rapido').forEach((r) => {
+    const id = r.closest('.card').dataset.id;
+    digitado[id] = Object.fromEntries([...r.querySelectorAll('input')].map((i) => [i.dataset.campo, i.value]));
+  });
+
+  const lista = ordenar(estado.ofertas.filter((o) => daAba(o, estado.aba)), estado.aba);
+  let html = estado.aba === 'aprovada' ? blocoFilaEnvio(lista.length) : '';
+  const rascunhos = lista.filter((o) => o.status === 'rascunho').length;
+  if (estado.aba === 'pendentes' && rascunhos >= 2) {
+    html += `<section class="bloco">
+      <h2>${rascunhos} para preencher</h2>
+      <p>Digite os preços e aperte Enter para ir ao próximo. No fim, aprove todas de uma vez.</p>
+      <button class="btn aprovar bloco-inteiro" data-acao="aprovar-todas" style="margin-top:12px">Aprovar todas com preço</button>
+    </section>`;
+  }
+  if (!lista.length) {
+    const [ic, titulo, texto] = VAZIO[estado.aba];
+    html += `<div class="vazio"><div class="ilustra">${icone(ic, 28)}</div><b>${titulo}</b><br>${texto}</div>`;
+  } else {
+    let posicao = 0; // com horário marcado não entra na contagem da fila
+    html += lista.map((o) => card(o, o.agendadoPara ? 0 : ++posicao)).join('');
+  }
+  $('#lista').innerHTML = html;
+
+  carregarArtes();
+  for (const [id, campos] of Object.entries(digitado)) {
+    const cartao = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    for (const [campo, v] of Object.entries(campos)) {
+      const input = cartao?.querySelector(`input[data-campo="${campo}"]`);
+      if (input) input.value = v;
+    }
+  }
+}
+
+let carregando = false;
+async function carregar() {
+  if (carregando) return;
+  carregando = true;
+  $('#atualizar').classList.add('girando');
+  try {
+    const j = await api('/api/ofertas');
+    estado.ofertas = j.ofertas;
+    estado.info = j.info;
+    estado.carregado = true;
+    render();
+  } catch (e) {
+    if (!estado.carregado) $('#lista').innerHTML = `<div class="vazio"><div class="ilustra">${icone('atualizar', 28)}</div><b>Não consegui carregar</b><br>${esc(e.message)}</div>`;
+  } finally {
+    carregando = false;
+    $('#atualizar').classList.remove('girando');
+  }
+}
+
+// ---------- aviso com "Desfazer" ----------
+let timerAviso;
+function avisar(texto, desfazer) {
+  $('#aviso-texto').textContent = texto;
+  $('#desfazer').classList.toggle('oculto', !desfazer);
+  $('#desfazer').onclick = async () => { $('#aviso').classList.add('oculto'); await desfazer(); };
+  $('#aviso').classList.remove('oculto');
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(() => $('#aviso').classList.add('oculto'), 5000);
+}
+
+async function mudarStatus(id, status) {
+  const o = estado.ofertas.find((x) => x.id === id);
+  const anterior = o.status === 'rascunho' ? 'pendente' : o.status;
+  try {
+    await post(`${urlOferta(id)}/status`, { status });
+    await carregar();
+    const nomes = { aprovada: 'Aprovada: entrou na fila de envio', rejeitada: 'Rejeitada', pendente: 'Voltou para pendentes' };
+    avisar(nomes[status], async () => {
+      await post(`${urlOferta(id)}/status`, { status: anterior });
+      await carregar();
+    });
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+// Rascunho: preço digitado no cartão → salva e aprova.
+async function aprovarRapido(id, botao) {
+  const o = estado.ofertas.find((x) => x.id === id);
+  const cartao = botao.closest('.card');
+  const preco = cartao.querySelector('[data-campo="preco"]').value.trim();
+  const precoOriginal = cartao.querySelector('[data-campo="precoOriginal"]').value.trim();
+  const horario = cartao.querySelector('[data-campo="horario"]').value;
+  if (!o.nome) return abrirEditor(o, { preco, precoOriginal });
+  if (!preco) {
+    cartao.querySelector('[data-campo="preco"]').focus();
+    return avisar('Digite o preço para aprovar');
+  }
+  botao.disabled = true;
+  try {
+    const campos = { link: o.link, nome: o.nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
+    await post(urlOferta(id), campos, 'PUT');
+    await post(`${urlOferta(id)}/status`, { status: 'aprovada' });
+    avisar(campos.agendadoPara ? `Aprovada: sobe ${quando(campos.agendadoPara)}` : 'Aprovada: entrou na fila de envio');
+    await carregar();
+  } catch (e) {
+    avisar(e.message);
+    botao.disabled = false;
+  }
+}
+
+// Aprova de uma vez todos os rascunhos com nome e preço digitado.
+async function aprovarTodas(botao) {
+  const prontos = [...document.querySelectorAll('.card[data-id] .rapido')]
+    .map((r) => ({ cartao: r.closest('.card'), preco: r.querySelector('[data-campo="preco"]').value.trim(),
+      precoOriginal: r.querySelector('[data-campo="precoOriginal"]').value.trim(),
+      horario: r.querySelector('[data-campo="horario"]').value }))
+    .map((x) => ({ ...x, o: estado.ofertas.find((o) => o.id === x.cartao.dataset.id) }))
+    .filter((x) => x.preco && x.o?.nome);
+  if (!prontos.length) return avisar('Digite o preço em pelo menos uma oferta');
+  botao.disabled = true;
+  let ok = 0;
+  const erros = [];
+  for (const { o, preco, precoOriginal, horario } of prontos) {
+    botao.textContent = `Aprovando ${ok + erros.length + 1} de ${prontos.length}…`;
+    try {
+      const campos = { link: o.link, nome: o.nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
+      await post(urlOferta(o.id), campos, 'PUT');
+      await post(`${urlOferta(o.id)}/status`, { status: 'aprovada' });
+      ok++;
+    } catch (e) {
+      erros.push(`${o.nome}: ${e.message}`);
+    }
+  }
+  // Limpa os campos dos aprovados para não voltarem preenchidos.
+  prontos.forEach((x) => x.cartao.querySelectorAll('.rapido input').forEach((i) => (i.value = '')));
+  await carregar();
+  avisar(erros.length ? `${ok} aprovada(s); ${erros.length} com erro: ${erros[0]}` : `${ok} aprovada${ok === 1 ? '' : 's'}: entraram na fila de envio`);
+}
+
+async function excluir(id) {
+  const o = estado.ofertas.find((x) => x.id === id);
+  if (!confirm(`Excluir "${o?.nome || 'esta oferta'}"?`)) return;
+  try {
+    await api(urlOferta(id), { method: 'DELETE' });
+    avisar('Oferta excluída');
+    await carregar();
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+// Botão "Ligar bot" (só aparece no painel do PC).
+$('#status-bot').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('#ligar-bot');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    await post('/api/bot', { acao: 'ligar' });
+    avisar('Ligando o bot: uma janela preta abre no PC. Deixe-a aberta.');
+  } catch (e) {
+    avisar(e.message);
+  }
+  await carregar();
+});
+
+async function pedirAoBot(acao, id) {
+  const { bot = {} } = estado.info;
+  if (acao === 'enviar-agora' && !confirm('Mandar agora as próximas ofertas da fila para o grupo?')) return;
+  try {
+    await post('/api/bot', { acao, id });
+    avisar(bot.online
+      ? (acao === 'teste' ? 'Pedido enviado: chega no seu WhatsApp em até 15 s' : 'Pedido enviado: o bot começa em até 15 s')
+      : 'Pedido guardado, mas o bot está desligado: ligue-o no PC');
+    await carregar();
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+async function copiar(id) {
+  const o = estado.ofertas.find((x) => x.id === id);
+  try {
+    await navigator.clipboard.writeText(o.texto);
+    avisar('Texto copiado');
+  } catch {
+    avisar('Não consegui copiar neste navegador');
+  }
+}
+
+// Compartilhar: abre o menu do celular (WhatsApp etc.) com a foto e o texto.
+async function compartilhar(id) {
+  const o = estado.ofertas.find((x) => x.id === id);
+  if (!navigator.share) return copiar(id);
+  try {
+    if (o.imagem && navigator.canShare) {
+      try {
+        const blob = await fetch(o.imagem).then((r) => (r.ok ? r.blob() : Promise.reject()));
+        const arquivo = new File([blob], 'oferta.jpg', { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare({ files: [arquivo] })) return await navigator.share({ files: [arquivo], text: o.texto });
+      } catch {} // foto não pôde ser baixada: compartilha só o texto
+    }
+    await navigator.share({ text: o.texto });
+  } catch (e) {
+    if (e.name !== 'AbortError') copiar(id);
+  }
+}
+
+// ---------- colar links ----------
+const formColar = $('#form-colar');
+$('#abrir-colar').onclick = () => {
+  formColar.reset();
+  $('#resultado-colar').innerHTML = '';
+  $('#colar').showModal();
+};
+$('#fechar-colar').onclick = () => $('#colar').close();
+$('#colar-area').onclick = async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    formColar.texto.value = (formColar.texto.value ? formColar.texto.value + '\n' : '') + t;
+  } catch {
+    avisar('Permita o acesso à área de transferência ou cole no campo');
+  }
+};
+
+formColar.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const botao = $('#filtrar');
+  botao.disabled = true;
+  botao.textContent = 'Buscando nome e foto…';
+  try {
+    const { adicionadas, removidas } = await post('/api/links', { texto: formColar.texto.value });
+    const semNome = adicionadas.filter((o) => o.status === 'rascunho' && !o.nome).length;
+    let html = `<b>${adicionadas.length} adicionada${adicionadas.length === 1 ? '' : 's'}</b>`;
+    if (adicionadas.length) html += ' em Pendentes: falta só o preço' + (semNome ? ` (${semNome} sem nome)` : '');
+    if (removidas.length) {
+      html += `<br>${removidas.length} ignorada${removidas.length === 1 ? '' : 's'}:<ul>` +
+        removidas.map((r) => `<li>${esc(r.link)}<br><b>${esc(r.motivo)}</b></li>`).join('') + '</ul>';
+    }
+    $('#resultado-colar').innerHTML = html;
+    estado.aba = 'pendentes';
+    await carregar();
+    if (adicionadas.length && !removidas.length) {
+      $('#colar').close();
+      avisar(`${adicionadas.length} adicionada${adicionadas.length === 1 ? '' : 's'}: digite o preço e aprove`);
+    } else if (adicionadas.length) formColar.texto.value = '';
+  } catch (e) {
+    $('#resultado-colar').innerHTML = `<span class="erro">${esc(e.message)}</span>`;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Adicionar';
+  }
+});
+
+// ---------- editor ----------
+const form = $('#form');
+
+function abrirEditor(o, extra = {}) {
+  estado.editando = o || null;
+  $('#titulo-editor').textContent = !o ? 'Nova oferta' : o.status === 'rascunho' ? 'Completar oferta' : 'Editar oferta';
+  form.reset();
+  $('#dica-link').textContent = o ? '' : 'Cole o link: nome e foto vêm sozinhos.';
+  form.formato.value = o ? formatoDe(o) : estado.info.bot?.formato ?? 'link';
+  if (o) {
+    for (const campo of ['link', 'nome', 'observacao', 'cupom', 'imagem']) form[campo].value = o[campo] ?? '';
+    form.categoria.value = o.categoria && o.categoria !== 'Manual' ? o.categoria : '';
+    form.agendadoPara.value = paraCampo(o.agendadoPara);
+    form.preco.value = extra.preco || precoBR(o.preco);
+    form.precoOriginal.value = extra.precoOriginal || precoBR(o.precoOriginal);
+  }
+  const aprovada = o?.status === 'aprovada';
+  $('#salvar-aprovar').classList.toggle('oculto', aprovada);
+  form.querySelector('.rodape-form').classList.toggle('duas', aprovada);
+  $('#erro').textContent = '';
+  atualizarPrevia();
+  $('#editor').showModal();
+  if (o?.status === 'rascunho') (o.nome ? form.preco : form.nome).focus();
+}
+
+// O horário vai como ISO (com fuso), para o servidor na Vercel (UTC) entender certo.
+const dadosForm = () => {
+  const d = Object.fromEntries(new FormData(form));
+  d.agendadoPara = d.agendadoPara ? new Date(d.agendadoPara).toISOString() : '';
+  return d;
+};
+
+let timerPrevia;
+function atualizarPrevia() {
+  clearTimeout(timerPrevia);
+  timerPrevia = setTimeout(async () => {
+    const d = dadosForm();
+    if (!d.link.trim()) d.link = 'https://s.shopee.com.br/...';
+    if (!d.nome.trim()) d.nome = 'Nome do produto';
+    if (!d.preco.trim()) d.preco = '0,01';
+    d.agendadoPara = '';
+    try {
+      const { texto } = await post('/api/previa', d);
+      $('#dica-formato').textContent = form.formato.value === 'link'
+        ? 'A foto da prévia é a da Shopee (o WhatsApp busca pelo link). Imagem editada só vale em Arte ou Só a foto.'
+        : 'O WhatsApp não deixa foto abrir link: quem quiser comprar toca no link do texto.';
+      if (form.formato.value === 'link') {
+        $('#previa').innerHTML = bolhaLink(d.imagem.trim(), d.nome, d.link, texto);
+      } else if (form.formato.value === 'foto') {
+        $('#previa').innerHTML = bolha(d.imagem.trim(), texto);
+      } else {
+        const { html } = await post('/api/arte', d);
+        $('#previa').innerHTML = bolha(null, texto, 'editor');
+        encaixarArte($('#previa .arte-caixa'), html);
+      }
+    } catch (e) {
+      $('#previa').innerHTML = `<span style="color:var(--fraco)">${esc(e.message)}</span>`;
+    }
+  }, 250);
+}
+form.addEventListener('input', atualizarPrevia);
+
+// Link colado no formulário: busca nome e foto (só preenche o que está vazio).
+let ultimoLinkBuscado = '';
+async function buscarDadosDoLink() {
+  const link = form.link.value.trim();
+  if (!/shopee\.com\.br/.test(link) || link === ultimoLinkBuscado) return;
+  if (form.nome.value.trim() && form.imagem.value.trim()) return;
+  ultimoLinkBuscado = link;
+  $('#dica-link').textContent = 'Buscando nome e foto…';
+  try {
+    const d = await post('/api/link-info', { link });
+    if (d.nome && !form.nome.value.trim()) form.nome.value = d.nome;
+    if (d.imagem && !form.imagem.value.trim()) form.imagem.value = d.imagem;
+    $('#dica-link').textContent = d.categoria ? 'Este link é de uma categoria, não de um produto.'
+      : d.nome || d.imagem ? 'Nome e foto preenchidos pelo link. Agora o preço.' : 'Não achei nome e foto: preencha à mão.';
+    atualizarPrevia();
+    if (d.nome && !form.preco.value) form.preco.focus();
+  } catch (e) {
+    $('#dica-link').textContent = e.message;
+  }
+}
+form.link.addEventListener('change', buscarDadosDoLink);
+form.link.addEventListener('paste', () => setTimeout(buscarDadosDoLink, 50));
+
+async function salvar(aprovar) {
+  const d = dadosForm();
+  const link = d.link.trim();
+  if (link && !/(^|\/\/)s\.shopee\.com\.br\//.test(link) && !estado.info.temApi &&
+      !confirm('Este não é um link de afiliado (s.shopee.com.br): vendas por ele NÃO geram comissão.\n\nGere o link em "Link personalizado" no painel de afiliados.\n\nSalvar mesmo assim?')) return;
+  const botoes = form.querySelectorAll('button');
+  botoes.forEach((b) => (b.disabled = true));
+  try {
+    let id;
+    if (estado.editando) {
+      id = estado.editando.id;
+      await post(urlOferta(id), d, 'PUT');
+    } else {
+      id = (await post('/api/ofertas', d)).oferta.id;
+    }
+    if (aprovar) await post(`${urlOferta(id)}/status`, { status: 'aprovada' });
+    $('#editor').close();
+    avisar(aprovar ? (d.agendadoPara ? `Aprovada: sobe ${quando(d.agendadoPara)}` : 'Aprovada: entrou na fila de envio') : 'Oferta salva');
+    if (!estado.editando) estado.aba = aprovar ? 'aprovada' : 'pendentes';
+    await carregar();
+  } catch (e) {
+    $('#erro').textContent = e.message;
+  } finally {
+    botoes.forEach((b) => (b.disabled = false));
+  }
+}
+
+form.addEventListener('submit', (ev) => { ev.preventDefault(); salvar(false); });
+$('#salvar-aprovar').onclick = () => salvar(true);
+$('#cancelar').onclick = () => $('#editor').close();
+$('#novo').onclick = () => abrirEditor(null);
+
+// ---------- arte da oferta (prévia igual à imagem que vai no grupo) ----------
+// 'link' (prévia clicável), 'arte' ou 'foto'; ofertas antigas guardavam arte: true/false.
+const formatoDe = (o) => o.formato ?? (o.arte === true ? 'arte' : o.arte === false ? 'foto' : estado.info.bot?.formato ?? 'link');
+const cacheArte = new Map();
+const caixaArte = (chave) => `<div class="arte-caixa" data-arte="${esc(chave)}"><div class="semfoto">Montando arte…</div></div>`;
+function encaixarArte(caixa, html) {
+  caixa.innerHTML = '<iframe sandbox="" scrolling="no" title="Arte da oferta"></iframe>';
+  caixa.firstChild.srcdoc = html;
+  caixa.style.setProperty('--k', caixa.clientWidth / 1080);
+}
+// Cartões: busca a arte de cada oferta (uma vez por versão da oferta).
+async function carregarArtes() {
+  for (const caixa of document.querySelectorAll('#lista .arte-caixa[data-arte]')) {
+    const id = caixa.dataset.arte;
+    const o = estado.ofertas.find((x) => x.id === id);
+    if (!o) continue;
+    const versao = `${id}|${o.editadoEm ?? o.criadoEm}|${o.imagem}|${o.preco}|${o.formato}`;
+    try {
+      if (!cacheArte.has(versao)) cacheArte.set(versao, (await post('/api/arte', { id })).html);
+      encaixarArte(caixa, cacheArte.get(versao));
+    } catch {
+      caixa.innerHTML = '<div class="semfoto">Arte não carregou</div>';
+    }
+  }
+}
+window.addEventListener('resize', () =>
+  document.querySelectorAll('.arte-caixa').forEach((c) => c.style.setProperty('--k', c.clientWidth / 1080)));
+
+// ---------- editor de imagem (recortar, trocar foto, texto) ----------
+const ed = { img: null, zoom: 1, x: 0, y: 0, tamanho: 1080, concluir: null };
+const tela = $('#tela-img');
+const ctx = tela.getContext('2d');
+
+function quebrarTexto(texto, largura) {
+  const linhas = [];
+  let atual = '';
+  for (const palavra of texto.split(/\s+/).filter(Boolean)) {
+    const tentativa = atual ? `${atual} ${palavra}` : palavra;
+    if (ctx.measureText(tentativa).width > largura && atual) {
+      linhas.push(atual);
+      atual = palavra;
+    } else atual = tentativa;
+  }
+  if (atual) linhas.push(atual);
+  return linhas.slice(0, 3);
+}
+
+function desenharImagem() {
+  const T = ed.tamanho;
+  tela.width = tela.height = T;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, T, T);
+  if (ed.img) {
+    const base = Math.min(T / ed.img.width, T / ed.img.height); // zoom 1 = foto inteira
+    const k = base * ed.zoom;
+    const w = ed.img.width * k, h = ed.img.height * k;
+    ctx.drawImage(ed.img, (T - w) / 2 + ed.x, (T - h) / 2 + ed.y, w, h);
+  } else {
+    ctx.fillStyle = '#999';
+    ctx.font = `600 ${T * 0.045}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Toque em "Trocar foto"', T / 2, T / 2);
+  }
+  const texto = $('#img-texto').value.trim();
+  if (texto) {
+    const fonte = T * 0.07;
+    ctx.font = `800 ${fonte}px "Segoe UI", system-ui, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const linhas = quebrarTexto(texto, T * 0.88);
+    const alt = fonte * 1.25;
+    const faixa = linhas.length * alt + fonte * 0.7;
+    const topo = $('#img-pos').value === 'topo' ? 0 : T - faixa;
+    const estilo = $('#img-cor').value;
+    if (estilo !== 'sem') {
+      const g = ctx.createLinearGradient(0, 0, T, 0);
+      if (estilo === 'laranja') { g.addColorStop(0, '#ff6a2f'); g.addColorStop(1, '#e8334a'); }
+      else { g.addColorStop(0, 'rgba(0,0,0,.78)'); g.addColorStop(1, 'rgba(0,0,0,.78)'); }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, topo, T, faixa);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.lineWidth = fonte * 0.12;
+    ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    linhas.forEach((l, i) => {
+      const y = topo + fonte * 0.35 + alt * (i + 0.5);
+      if (estilo === 'sem') ctx.strokeText(l, T / 2, y);
+      ctx.fillText(l, T / 2, y);
+    });
+  }
+}
+
+const carregarImg = (src) => new Promise((ok, falha) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => falha(new Error('Não consegui abrir essa imagem.'));
+  i.src = src;
+});
+
+// fonte: endereço da foto atual (Shopee, /api/imagem/... ou vazio). tamanho: lado da imagem final.
+async function abrirEditorImagem(fonte, { tamanho = 1080, titulo = 'Editar imagem', concluir }) {
+  Object.assign(ed, { img: null, zoom: 1, x: 0, y: 0, tamanho, concluir });
+  $('#titulo-img').textContent = titulo;
+  $('#img-zoom').value = 1;
+  $('#img-texto').value = '';
+  $('#erro-img').textContent = '';
+  desenharImagem();
+  $('#editor-img').showModal();
+  if (!fonte) return;
+  try {
+    $('#erro-img').textContent = 'Carregando foto…';
+    const src = /^(data:|\/api\/imagem\/)/.test(fonte) ? fonte : (await post('/api/proxy-imagem', { url: fonte })).dados;
+    ed.img = await carregarImg(src);
+    $('#erro-img').textContent = '';
+  } catch (e) {
+    $('#erro-img').textContent = `${e.message} Toque em "Trocar foto".`;
+  }
+  desenharImagem();
+}
+
+$('#img-trocar').onclick = () => $('#img-arquivo').click();
+$('#img-arquivo').onchange = async (ev) => {
+  const arq = ev.target.files[0];
+  ev.target.value = '';
+  if (!arq) return;
+  const url = URL.createObjectURL(arq);
+  try {
+    ed.img = await carregarImg(url);
+    Object.assign(ed, { zoom: 1, x: 0, y: 0 });
+    $('#img-zoom').value = 1;
+    $('#erro-img').textContent = '';
+  } catch (e) {
+    $('#erro-img').textContent = e.message;
+  }
+  desenharImagem();
+};
+$('#img-zoom').oninput = (ev) => { ed.zoom = Number(ev.target.value); desenharImagem(); };
+['#img-texto', '#img-pos', '#img-cor'].forEach((s) => $(s).addEventListener('input', desenharImagem));
+// Arrastar a foto com o dedo para enquadrar.
+let arraste = null;
+tela.addEventListener('pointerdown', (ev) => { arraste = { x: ev.clientX, y: ev.clientY }; tela.setPointerCapture(ev.pointerId); });
+tela.addEventListener('pointermove', (ev) => {
+  if (!arraste || !ed.img) return;
+  const k = ed.tamanho / tela.clientWidth;
+  ed.x += (ev.clientX - arraste.x) * k;
+  ed.y += (ev.clientY - arraste.y) * k;
+  arraste = { x: ev.clientX, y: ev.clientY };
+  desenharImagem();
+});
+tela.addEventListener('pointerup', () => (arraste = null));
+$('#img-cancelar').onclick = () => $('#editor-img').close();
+$('#img-usar').onclick = async () => {
+  if (!ed.img) return ($('#erro-img').textContent = 'Escolha uma foto primeiro.');
+  const b = $('#img-usar');
+  b.disabled = true;
+  b.textContent = 'Salvando…';
+  try {
+    const dados = tela.toDataURL('image/jpeg', 0.88);
+    const r = await post('/api/imagens', { dados });
+    $('#editor-img').close();
+    ed.concluir?.({ ...r, dados });
+  } catch (e) {
+    $('#erro-img').textContent = e.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = 'Usar imagem';
+  }
+};
+$('#editar-imagem').onclick = () =>
+  abrirEditorImagem(form.imagem.value.trim(), {
+    concluir: ({ url }) => {
+      form.imagem.value = url;
+      atualizarPrevia();
+    },
+  });
+
+// ---------- janela WhatsApp (conectar, grupo, envios) ----------
+const whats = $('#whats');
+let timerWhats;
+let fotoGrupo = null; // { id, dados } da foto nova do grupo
+
+async function atualizarWhats() {
+  try {
+    const { info } = await api('/api/bot');
+    estado.info = info;
+    renderTopo();
+    pintarWhats();
+  } catch (e) {
+    $('#w-resultado').textContent = e.message;
+  }
+}
+
+function mostrar(id, sim) { $(id).classList.toggle('oculto', !sim); }
+
+function pintarWhats() {
+  const { bot = {}, comandos = [] } = estado.info;
+  const conectando = bot.ativo && !bot.online && !bot.aguardandoConexao;
+  mostrar('#w-desligado', !bot.ativo && !bot.online);
+  mostrar('#w-abrindo', conectando);
+  mostrar('#w-conectar', bot.aguardandoConexao);
+  mostrar('#w-conectado', bot.online);
+  $('#w-ligar').classList.toggle('oculto', !bot.podeLigar || bot.ligando);
+  $('#w-desligado-texto').textContent = bot.ligando ? 'Ligando o bot no PC… (até 2 minutos)'
+    : bot.podeLigar ? 'O bot está desligado.' : 'O bot está desligado. Ligue no PC pelo atalho "Ligar bot de ofertas".';
+
+  if (bot.aguardandoConexao) {
+    $('#w-qr').innerHTML = bot.qr ? `<img alt="QR code" src="data:image/svg+xml;base64,${btoa(bot.qr)}">` : '<p>O QR aparece aqui em instantes…</p>';
+    mostrar('#w-codigo-caixa', Boolean(bot.codigo));
+    if (bot.codigo) $('#w-codigo').textContent = bot.codigo.replace(/^(.{4})(.{4})$/, '$1-$2');
+  }
+
+  if (bot.online) {
+    $('#w-numero').textContent = bot.numero
+      ? `Conectado: +${String(bot.numero).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '55 $1 $2-$3')}` : 'Conectado';
+    $('#w-grupo-atual').textContent = bot.grupo ? `Enviando para: ${bot.grupo}` : 'Nenhum grupo escolhido: escolha abaixo.';
+    const sel = $('#w-grupo');
+    const chave = JSON.stringify(bot.grupos);
+    if (sel.dataset.chave !== chave && document.activeElement !== sel) {
+      sel.dataset.chave = chave;
+      sel.innerHTML = '<option value="">Escolha o grupo…</option>' + bot.grupos
+        .map((g) => `<option value="${esc(g.id)}" ${g.id === bot.grupoId ? 'selected' : ''}>${g.admin ? '★ ' : ''}${esc(g.nome)}</option>`).join('');
+    }
+    $('#w-pausa-texto').textContent = bot.pausado ? 'Envios PAUSADOS: nada vai para o grupo.' : 'Envios ligados: saem nos horários.';
+    $('#w-pausar').textContent = bot.pausado ? 'Retomar envios' : 'Pausar envios';
+    $('#w-pausar').dataset.acao = bot.pausado ? 'retomar' : 'pausar';
+    const admin = bot.grupos.find((g) => g.id === bot.grupoId)?.admin;
+    mostrar('#w-editar-grupo', Boolean(bot.grupoId));
+    $('#w-admin-aviso').textContent = admin ? '' : 'Você não é admin deste grupo: o WhatsApp pode recusar as mudanças.';
+    if (!$('#w-nome').value && document.activeElement !== $('#w-nome')) $('#w-nome').value = bot.grupo ?? '';
+  }
+
+  const ultimo = comandos[0];
+  const nomes = { parear: 'gerar código', 'grupo-escolher': 'escolher grupo', 'grupo-editar': 'editar grupo', 'grupos-atualizar': 'atualizar grupos',
+    pausar: 'pausar', retomar: 'retomar', desconectar: 'desconectar', 'enviar-agora': 'enviar agora', teste: 'teste' };
+  $('#w-resultado').textContent = ultimo
+    ? `Último pedido (${nomes[ultimo.tipo] ?? ultimo.tipo}, ${hora(ultimo.criado_em)}): ${ultimo.atendido_em ? ultimo.resultado || 'feito' : 'aguardando o bot…'}`
+    : '';
+}
+
+async function pedirWhats(dados, botao, aviso) {
+  if (botao) botao.disabled = true;
+  try {
+    await post('/api/bot', dados);
+    avisar(aviso ?? 'Pedido enviado ao bot: leva alguns segundos');
+    await atualizarWhats();
+  } catch (e) {
+    avisar(e.message);
+  } finally {
+    if (botao) setTimeout(() => (botao.disabled = false), 3000);
+  }
+}
+
+$('#abrir-whats').onclick = async () => {
+  $('#w-nome').value = '';
+  $('#w-desc').value = '';
+  fotoGrupo = null;
+  $('#w-foto-previa').innerHTML = '';
+  pintarWhats();
+  whats.showModal();
+  await atualizarWhats();
+  clearInterval(timerWhats);
+  timerWhats = setInterval(atualizarWhats, 4000);
+};
+whats.addEventListener('close', () => { clearInterval(timerWhats); carregar(); });
+$('#w-fechar').onclick = () => whats.close();
+$('#w-ligar').onclick = (ev) => pedirWhats({ acao: 'ligar' }, ev.target, 'Ligando o bot: uma janela preta abre no PC');
+$('#w-gerar-codigo').onclick = (ev) => {
+  let numero = $('#w-telefone').value.replace(/\D/g, '');
+  if (numero.length === 10 || numero.length === 11) numero = `55${numero}`; // sem o 55 do Brasil
+  pedirWhats({ acao: 'parear', numero }, ev.target, 'Gerando o código: aparece aqui em alguns segundos');
+};
+$('#w-usar-grupo').onclick = (ev) => {
+  const id = $('#w-grupo').value;
+  if (!id) return avisar('Escolha um grupo na lista');
+  $('#w-nome').value = '';
+  pedirWhats({ acao: 'grupo-escolher', id }, ev.target);
+};
+$('#w-atualizar-grupos').onclick = (ev) => pedirWhats({ acao: 'grupos-atualizar' }, ev.target);
+$('#w-pausar').onclick = (ev) => pedirWhats({ acao: ev.target.dataset.acao }, ev.target);
+$('#w-trocar-foto').onclick = () =>
+  abrirEditorImagem('', {
+    tamanho: 640,
+    titulo: 'Foto do grupo',
+    concluir: ({ id, dados }) => {
+      fotoGrupo = { id };
+      $('#w-foto-previa').innerHTML = `<img alt="Foto nova do grupo" src="${dados}">`;
+    },
+  });
+$('#w-salvar-grupo').onclick = (ev) => {
+  const nome = $('#w-nome').value.trim();
+  const descricao = $('#w-desc').value.trim();
+  const bot = estado.info.bot ?? {};
+  const dados = { acao: 'grupo-editar' };
+  if (nome && nome !== bot.grupo) dados.nome = nome;
+  if (descricao) dados.descricao = descricao;
+  if (fotoGrupo) dados.imagemId = fotoGrupo.id;
+  if (Object.keys(dados).length === 1) return avisar('Mude o nome, a descrição ou a foto antes de salvar');
+  pedirWhats(dados, ev.target, 'Pedido enviado: o bot muda o grupo em alguns segundos');
+};
+$('#w-desconectar').onclick = (ev) => {
+  if (!confirm('Desconectar este WhatsApp do bot? Para usar de novo, conecte pelo código ou QR.')) return;
+  pedirWhats({ acao: 'desconectar' }, ev.target, 'Desconectando: em seguida aparece a opção de conectar');
+};
+
+// ---------- ajustes (engrenagem) ----------
+const formAj = $('#form-ajustes');
+const juntar = (l) => (l ?? []).join(', ');
+const telBR = (n) => String(n).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '$1 $2-$3');
+
+function preencherAjustes(a, temApi) {
+  const b = a.busca, f = b.filtros;
+  formAj.marca.value = a.marca;
+  formAj.rodape.value = a.rodape;
+  formAj.horarios.value = juntar(a.horarios);
+  formAj.porHorario.value = a.porHorario;
+  formAj.formato.value = a.formato;
+  formAj.intervaloMin.value = a.intervaloSegundos[0];
+  formAj.intervaloMax.value = a.intervaloSegundos[1];
+  formAj.numerosLiberados.value = a.numerosLiberados.map(telBR).join('\n');
+  formAj.buscaAtivo.checked = b.ativo;
+  formAj.aprovarSozinho.checked = b.aprovarSozinho;
+  formAj.buscaHorarios.value = juntar(b.horarios);
+  formAj.palavras.value = b.palavras.join('\n');
+  formAj.descontoMinimo.value = f.descontoMinimo;
+  formAj.notaMinima.value = f.notaMinima;
+  formAj.vendasMinimas.value = f.vendasMinimas;
+  formAj.comissaoMinima.value = Math.round(f.comissaoMinima * 1000) / 10; // 0.03 → 3
+  formAj.precoMaximo.value = f.precoMaximo;
+  formAj.ordenacao.value = String(b.ordenacao);
+  formAj.porBusca.value = b.porBusca;
+  formAj.maxNovas.value = b.maxNovas;
+  $('#a-api').textContent = temApi ? 'API ligada' : 'sem API';
+  $('#a-api').className = `chip ${temApi ? 'off' : 'alerta'}`;
+  $('#a-api-dica').textContent = temApi
+    ? 'O sistema procura produtos na Shopee pelas palavras-chave, aplica os filtros e põe as melhores na fila.'
+    : 'Precisa da chave da API de afiliados da Shopee (SHOPEE_APP_ID e SHOPEE_SECRET). Sem ela, você coloca os links à mão.';
+  $('#a-buscar').disabled = !temApi;
+}
+
+const dadosAjustes = () => ({
+  marca: formAj.marca.value,
+  rodape: formAj.rodape.value,
+  horarios: formAj.horarios.value,
+  porHorario: formAj.porHorario.value,
+  formato: formAj.formato.value,
+  intervaloSegundos: [formAj.intervaloMin.value, formAj.intervaloMax.value],
+  numerosLiberados: formAj.numerosLiberados.value,
+  busca: {
+    ativo: formAj.buscaAtivo.checked,
+    aprovarSozinho: formAj.aprovarSozinho.checked,
+    horarios: formAj.buscaHorarios.value,
+    palavras: formAj.palavras.value,
+    porBusca: formAj.porBusca.value,
+    ordenacao: formAj.ordenacao.value,
+    maxNovas: formAj.maxNovas.value,
+    filtros: {
+      descontoMinimo: formAj.descontoMinimo.value,
+      notaMinima: formAj.notaMinima.value,
+      vendasMinimas: formAj.vendasMinimas.value,
+      comissaoMinima: Number(String(formAj.comissaoMinima.value).replace(',', '.')) / 100,
+      precoMaximo: formAj.precoMaximo.value,
+    },
+  },
+});
+
+async function salvarAjustesPainel() {
+  $('#erro-ajustes').textContent = '';
+  await post('/api/ajustes', dadosAjustes(), 'PUT');
+}
+
+$('#abrir-ajustes').onclick = async () => {
+  $('#erro-ajustes').textContent = '';
+  $('#a-resultado').textContent = '';
+  try {
+    const { ajustes, temApi } = await api('/api/ajustes');
+    preencherAjustes(ajustes, temApi);
+    $('#ajustes').showModal();
+  } catch (e) {
+    avisar(e.message);
+  }
+};
+$('#a-cancelar').onclick = () => $('#ajustes').close();
+formAj.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await salvarAjustesPainel();
+    $('#ajustes').close();
+    avisar('Ajustes salvos');
+    await carregar();
+  } catch (e) {
+    $('#erro-ajustes').textContent = e.message;
+  }
+});
+$('#a-buscar').onclick = async (ev) => {
+  const b = ev.target;
+  b.disabled = true;
+  b.textContent = 'Buscando…';
+  try {
+    await salvarAjustesPainel();
+    const r = await post('/api/buscar', {});
+    $('#a-resultado').textContent = `${r.quantidade} oferta(s) nova(s) ${r.aprovadas ? 'já aprovadas (aba Na fila)' : 'esperando aprovação (aba Pendentes)'}.\n${r.relatorio.join('\n')}`;
+    await carregar();
+  } catch (e) {
+    $('#erro-ajustes').textContent = e.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = 'Salvar e buscar agora';
+  }
+};
+
+// ---------- eventos ----------
+document.querySelectorAll('.aba').forEach((b) => (b.onclick = () => { estado.aba = b.dataset.aba; render(); window.scrollTo({ top: 0 }); }));
+$('#atualizar').onclick = carregar;
+$('#lista').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-acao]');
+  if (!b) return;
+  const { acao, id } = b.dataset;
+  const o = estado.ofertas.find((x) => x.id === id);
+  ({
+    editar: () => abrirEditor(o),
+    'aprovar-rapido': () => aprovarRapido(id, b),
+    'aprovar-todas': () => aprovarTodas(b),
+    excluir: () => excluir(id),
+    teste: () => pedirAoBot('teste', id),
+    'enviar-agora': () => pedirAoBot('enviar-agora'),
+    copiar: () => copiar(id),
+    compartilhar: () => compartilhar(id),
+  }[acao] ?? (() => mudarStatus(id, acao)))();
+});
+// Enter nos preços: vai para o próximo produto (preencher vários seguidos).
+$('#lista').addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter' || !ev.target.matches('.rapido input')) return;
+  ev.preventDefault();
+  const campos = [...document.querySelectorAll('.rapido input[data-campo="preco"]')];
+  const atual = ev.target.closest('.card').querySelector('[data-campo="preco"]');
+  const proximo = campos[campos.indexOf(atual) + 1];
+  if (proximo) {
+    proximo.focus();
+    proximo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } else {
+    ev.target.blur();
+    const todas = document.querySelector('[data-acao="aprovar-todas"]');
+    if (todas) todas.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else aprovarRapido(atual.closest('.card').dataset.id, atual.closest('.card').querySelector('[data-acao="aprovar-rapido"]'));
+  }
+});
+
+// Atualiza ao voltar para o app e a cada 30 s (sem atrapalhar quem está digitando).
+const ocupado = () => $('#editor').open || $('#ajustes').open || $('#colar').open || $('#whats').open || $('#editor-img').open || !$('#login').classList.contains('oculto') ||
+  document.activeElement?.matches?.('.rapido input');
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ocupado()) carregar(); });
+setInterval(() => { if (!document.hidden && !ocupado()) carregar(); }, 30000);
+// Link compartilhado com o app (Android: Compartilhar → Ofertas) chega como ?texto=...&url=...
+async function receberCompartilhado() {
+  const q = new URLSearchParams(location.search);
+  const recebido = [q.get('titulo'), q.get('texto'), q.get('url')].filter(Boolean).join('\n');
+  if (!recebido) return;
+  history.replaceState(null, '', '/');
+  if (!/https?:\/\//.test(recebido)) return avisar('Nada para adicionar: o compartilhamento não tinha link');
+  $('#abrir-colar').click();
+  formColar.texto.value = recebido;
+  formColar.requestSubmit();
+}
+
+carregar().then(receberCompartilhado);
+</script>
+</body>
+</html>

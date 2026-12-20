@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "echo 'painel online nao precisa de dependencias'",
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index?rota=$1" }]
+}
