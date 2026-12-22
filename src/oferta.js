@@ -24,7 +24,9 @@ export function idsDoLink(url) {
 export const idDoLink = (url) => idsDoLink(url)?.itemId ?? null;
 
 export const linkAfiliado = (url) => /(^|\/\/)s\.shopee\.com\.br\//.test(url);
-export const temApi = () => Boolean(process.env.SHOPEE_APP_ID?.trim() && process.env.SHOPEE_SECRET?.trim());
+// Chave secreta da API: SHOPEE_SECRET ou SHOPEE_APP_SECRET (só no servidor).
+export const segredoShopee = () => (process.env.SHOPEE_SECRET || process.env.SHOPEE_APP_SECRET || '').trim();
+export const temApi = () => Boolean(process.env.SHOPEE_APP_ID?.trim() && segredoShopee());
 
 // Com a API liberada, link comum de produto vira link de afiliado.
 export async function converterLink(link) {

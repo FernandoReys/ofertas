@@ -17,6 +17,16 @@ create table if not exists public.ofertas (
 create index if not exists ofertas_criado_em_idx on public.ofertas (criado_em desc);
 create index if not exists ofertas_status_idx on public.ofertas (status);
 
+-- Catálogo de produtos da aba Produtos (CSV da Shopee; depois a API). id = ID do Item.
+create table if not exists public.produtos (
+  id text primary key,
+  status text not null default 'novo' check (status in ('novo', 'aprovado', 'postado')),
+  dados jsonb not null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists produtos_status_idx on public.produtos (status);
+
 -- Estado do bot (conectado, grupo, QR...) e ajustes do painel: uma linha só (id = 1).
 create table if not exists public.bot_estado (
   id int primary key default 1 check (id = 1),
@@ -87,6 +97,7 @@ alter table public.bot_estado enable row level security;
 alter table public.ajustes enable row level security;
 alter table public.comandos enable row level security;
 alter table public.imagens enable row level security;
+alter table public.produtos enable row level security;
 
 drop policy if exists painel_ofertas on public.ofertas;
 create policy painel_ofertas on public.ofertas for all to anon
@@ -104,6 +115,12 @@ drop policy if exists painel_imagens on public.imagens;
 create policy painel_imagens on public.imagens for all to anon
   using (privado.painel_autorizado()) with check (privado.painel_autorizado());
 
+drop policy if exists painel_produtos on public.produtos;
+create policy painel_produtos on public.produtos for all to anon
+  using (privado.painel_autorizado()) with check (privado.painel_autorizado());
+
+revoke all on public.produtos from anon;
+grant select, insert, update on public.produtos to anon;
 revoke all on public.ofertas, public.bot_estado, public.ajustes, public.comandos, public.imagens from anon;
 grant select, insert, update, delete on public.ofertas to anon;
 grant select, insert, update on public.bot_estado, public.ajustes, public.comandos to anon;

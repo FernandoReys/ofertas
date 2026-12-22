@@ -106,6 +106,31 @@ export async function atualizar(id, fn) {
   return nova;
 }
 
+// ---------- catálogo de produtos (CSV da Shopee / API), ver src/catalogo.js ----------
+export async function carregarProdutos() {
+  if (!naNuvem()) return lerJson(arq('produtos.json'), []);
+  const linhas = await supabase('produtos?select=dados&order=criado_em.asc&limit=10000');
+  return linhas.map((l) => l.dados);
+}
+
+// Cria ou substitui pelo ID do Item (os dados já vêm mesclados de catalogo.js).
+export async function gravarProdutos(lista) {
+  if (!lista.length) return;
+  if (!naNuvem()) {
+    const todos = lerJson(arq('produtos.json'), []);
+    const porId = new Map(todos.map((p) => [p.id, p]));
+    for (const p of lista) porId.set(p.id, p);
+    return gravarJson(arq('produtos.json'), [...porId.values()]);
+  }
+  for (let i = 0; i < lista.length; i += 500) {
+    await supabase('produtos?on_conflict=id', {
+      metodo: 'POST',
+      corpo: lista.slice(i, i + 500).map((p) => ({ id: p.id, status: p.status, dados: p, atualizado_em: agora() })),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
+  }
+}
+
 // ---------- estado do bot (conectado, último sinal), para o painel mostrar ----------
 export async function lerBot() {
   if (demo()) return (await import('./demo.js')).botDemo(lerJson(arq('bot.json'), {}));

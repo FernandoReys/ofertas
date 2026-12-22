@@ -20,6 +20,7 @@ O `configurar` cria o arquivo `.env`, gera a **senha do painel** (anote) e mostr
 
 1. Crie uma conta em https://supabase.com e um projeto novo (região São Paulo).
 2. **SQL Editor** → cole o arquivo `supabase/schema.sql` inteiro → **Run**.
+   (Já tinha instalado antes? Rode só os arquivos novos de `supabase/migracoes/`: eles apenas acrescentam tabelas.)
 3. Ainda no SQL Editor, rode o comando `insert into privado.acesso ...` que o `npm run configurar` mostrou.
 4. **Project Settings → API Keys**: copie a **URL do projeto** e a **Publishable key** para o `.env`:
 
@@ -34,7 +35,7 @@ Com a API de afiliados liberada (painel de afiliados → Open API), preencha no 
 
 ```
 SHOPEE_APP_ID=...
-SHOPEE_SECRET=...
+SHOPEE_SECRET=...        # (também aceita o nome SHOPEE_APP_SECRET)
 ```
 
 Teste com `npm run testar`. Sem a API o sistema funciona no modo manual (links colados + preço digitado).

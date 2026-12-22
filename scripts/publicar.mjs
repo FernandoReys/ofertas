@@ -15,7 +15,7 @@ const ACESSO = process.env.SUPABASE_SECRET_KEY?.trim()
   ? ['SUPABASE_SECRET_KEY']
   : ['SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_TOKEN'];
 const OBRIGATORIAS = ['SUPABASE_URL', ...ACESSO, 'PAINEL_SENHA'];
-const OPCIONAIS = ['SHOPEE_APP_ID', 'SHOPEE_SECRET', 'SHOPEE_ENDPOINT'];
+const OPCIONAIS = ['SHOPEE_APP_ID', 'SHOPEE_SECRET', 'SHOPEE_APP_SECRET', 'SHOPEE_ENDPOINT'];
 
 const faltando = OBRIGATORIAS.filter((k) => !process.env[k]?.trim());
 if (faltando.length) {

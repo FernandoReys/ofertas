@@ -7,6 +7,9 @@ você junta as ofertas, aprova pelo celular e o bot posta no grupo nos horários
 - **Bot do WhatsApp**: posta nos horários fixos ou no horário marcado em cada oferta, com intervalos aleatórios.
 - **Busca automática** (com a API de afiliados da Shopee): procura por palavras-chave, filtra por
   desconto, nota, vendas, comissão e preço, e põe na fila — para aprovação ou já aprovado.
+- **Importar CSV da Shopee** (aba Produtos): o CSV de "Links de produtos em lote" entra num catálogo com
+  filtro (vendas mínimas, comissão mínima em R$, preço máximo, nome) e ordenação; selecione vários e aprove —
+  vira oferta em Pendentes, sempre com o Link de Oferta. Importar de novo atualiza sem duplicar.
 - **Sem a API** também funciona: nome e foto vêm sozinhos pelo link; você digita o preço.
 - **Formatos da postagem**: prévia clicável (tocou na imagem, abre o produto), arte com preço e selo, ou só a foto.
 - **Editor de imagem**: trocar a foto, enquadrar e escrever um texto em cima.
@@ -50,6 +53,7 @@ Botões do topo: ⚙️ **Ajustes** · 💬 **WhatsApp** (conectar, grupo, pausa
 | `npm run painel` | painel no PC (http://localhost:3000) |
 | `npm run bot` | bot do WhatsApp (ou dois cliques em `iniciar-bot.cmd`) |
 | `npm run buscar` | busca automática uma vez (precisa da API) |
+| `npm test` | testes do catálogo (CSV, números, filtro, aprovação) |
 | `npm run testar` | testa a chave da API da Shopee |
 | `npm run demo-painel` | painel de demonstração |
 

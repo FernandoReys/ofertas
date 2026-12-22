@@ -8,6 +8,7 @@
   },
   "scripts": {
     "configurar": "node scripts/configurar.mjs",
+    "test": "node --test test/",
     "testar": "node src/testar.js",
     "buscar": "node src/buscar.js",
     "adicionar": "node src/adicionar.js",

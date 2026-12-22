@@ -1,6 +1,7 @@
 // Ajustes feitos no painel (botão de engrenagem): marca, texto, horários, números liberados e busca automática.
 // O que não foi mudado no painel vem do config.js. Ficam no Supabase (tabela ajustes) ou em dados/ajustes.json.
 import config from '../config.js';
+import { FILTRO_PADRAO, validarFiltro } from './catalogo-filtro.js';
 import * as fila from './fila.js';
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -16,6 +17,7 @@ export function padrao() {
     intervaloSegundos: w.intervaloSegundos ?? [90, 240],
     formato: FORMATOS.includes(w.formato) ? w.formato : 'link',
     numerosLiberados: [], // números que podem mandar links para o WhatsApp do bot
+    catalogo: { ...FILTRO_PADRAO }, // filtro da aba Produtos (CSV da Shopee / API)
     busca: {
       ativo: false, // busca automática (precisa da API da Shopee)
       aprovarSozinho: false, // true: o que passa no filtro já entra na fila de envio
@@ -32,6 +34,7 @@ export function padrao() {
 const mesclar = (p, s = {}) => ({
   ...p,
   ...s,
+  catalogo: { ...p.catalogo, ...(s.catalogo ?? {}) },
   busca: { ...p.busca, ...(s.busca ?? {}), filtros: { ...p.busca.filtros, ...(s.busca?.filtros ?? {}) } },
 });
 
@@ -86,6 +89,7 @@ export function validarAjustes(c) {
     intervaloSegundos: [min, Math.max(min, numero(c.intervaloSegundos?.[1], 30, 1800, p.intervaloSegundos[1]))],
     formato: FORMATOS.includes(c.formato) ? c.formato : p.formato,
     numerosLiberados: telefones(c.numerosLiberados),
+    catalogo: validarFiltro(c.catalogo ?? cache.catalogo), // o formulário da engrenagem não mexe nele
     busca: {
       ativo: Boolean(b.ativo),
       aprovarSozinho: Boolean(b.aprovarSozinho),
@@ -103,6 +107,13 @@ export function validarAjustes(c) {
       },
     },
   };
+}
+
+// Só o filtro da aba Produtos (o resto dos ajustes fica como está).
+export async function salvarFiltroCatalogo(f) {
+  const salvos = await fila.lerAjustesSalvos();
+  await fila.gravarAjustes({ ...salvos, catalogo: validarFiltro(f) });
+  return (await lerAjustes({ fresco: true })).catalogo;
 }
 
 export async function salvarAjustes(c) {

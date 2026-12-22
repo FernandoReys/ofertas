@@ -21,7 +21,7 @@ const DICAS = {
 
 async function chamar(query, variables = {}) {
   const appId = process.env.SHOPEE_APP_ID?.trim();
-  const secret = process.env.SHOPEE_SECRET?.trim();
+  const secret = (process.env.SHOPEE_SECRET || process.env.SHOPEE_APP_SECRET || '').trim();
   if (!appId || !secret) {
     throw new Error('Faltam SHOPEE_APP_ID e SHOPEE_SECRET no arquivo .env');
   }

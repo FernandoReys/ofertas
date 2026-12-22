@@ -4,8 +4,11 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { proximoHorario } from './agenda.js';
-import { lerAjustes, salvarAjustes } from './ajustes.js';
+import { lerAjustes, salvarAjustes, salvarFiltroCatalogo } from './ajustes.js';
 import { buscarOfertas } from './busca.js';
+import { aprovarProdutos, salvarNoCatalogo, sincronizarPostados } from './catalogo.js';
+import { filtrarProdutos, passaNoFiltroCatalogo } from './catalogo-filtro.js';
+import { produtosDoCsv } from './origens/csv.js';
 import { htmlArte } from './arte.js';
 import * as fila from './fila.js';
 import { textoOferta } from './formatar.js';
@@ -98,6 +101,17 @@ async function info() {
     },
     comandos, // últimos pedidos ao bot, com resultado
   };
+}
+
+// Aba Produtos: lista com o filtro salvo (marca como postado o que o bot já enviou).
+async function listarProdutos(filtro) {
+  const [todos, ofertas] = await Promise.all([fila.carregarProdutos(), fila.carregar()]);
+  const mudaram = sincronizarPostados(todos, ofertas);
+  if (mudaram.length) await fila.gravarProdutos(mudaram);
+  const produtos = filtrarProdutos(todos, filtro);
+  const contagem = { novo: 0, aprovado: 0, postado: 0 };
+  for (const p of produtos) contagem[p.status] = (contagem[p.status] ?? 0) + 1;
+  return { produtos, total: todos.length, contagem, filtro };
 }
 
 // metodo: 'GET' | 'POST' | 'PUT' | 'DELETE'; partes: caminho depois de /api/, ex.: ['ofertas', '123', 'status'].
@@ -241,6 +255,38 @@ export async function tratar(metodo, partes, corpo = {}) {
       return { ...atual, status: novo, decididoEm: new Date().toISOString() };
     });
     return { oferta: o };
+  }
+
+  // ---------- aba Produtos (catálogo do CSV da Shopee; depois também da API) ----------
+  if (metodo === 'GET' && recurso === 'produtos' && !id) {
+    return listarProdutos(a.catalogo);
+  }
+  if (metodo === 'PUT' && recurso === 'produtos' && id === 'filtro') {
+    return listarProdutos(await salvarFiltroCatalogo(corpo));
+  }
+  // Importar o CSV: cria os novos e atualiza os que já existem pelo ID do Item. Não envia nada.
+  if (metodo === 'POST' && recurso === 'produtos' && id === 'importar') {
+    const texto = String(corpo.texto ?? '');
+    if (!texto.trim()) throw new Error('O arquivo está vazio.');
+    const { produtos: entradas, ignorados } = produtosDoCsv(texto);
+    const { gravar, novos, atualizados } = salvarNoCatalogo(entradas, await fila.carregarProdutos());
+    await fila.gravarProdutos(gravar);
+    return {
+      novos, atualizados, ignorados: ignorados.length, motivos: ignorados.slice(0, 20),
+      passamNoFiltro: gravar.filter((p) => passaNoFiltroCatalogo(p, a.catalogo)).length,
+    };
+  }
+  // Aprovar vários: gera as ofertas em Pendentes (você ainda aprova lá para irem à fila do bot).
+  if (metodo === 'POST' && recurso === 'produtos' && id === 'aprovar') {
+    const ids = new Set((Array.isArray(corpo.ids) ? corpo.ids : []).map(String));
+    if (!ids.size) throw new Error('Selecione pelo menos um produto.');
+    if (ids.size > 200) throw new Error('Aprove no máximo 200 de cada vez.');
+    const [todos, ofertas] = await Promise.all([fila.carregarProdutos(), fila.carregar()]);
+    sincronizarPostados(todos, ofertas);
+    const r = aprovarProdutos(todos.filter((p) => ids.has(p.id)), ofertas, { confirmar: corpo.confirmar === true });
+    await fila.adicionar(r.novasOfertas);
+    await fila.gravarProdutos(r.produtos);
+    return { geradas: r.novasOfertas.length, jaNaFila: r.jaNaFila, precisaConfirmar: r.precisaConfirmar, erros: r.erros };
   }
 
   throw new ErroHttp(404, 'Rota não encontrada.');

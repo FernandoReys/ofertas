@@ -11,7 +11,7 @@ if (!fs.existsSync('.env')) {
 process.loadEnvFile('.env');
 
 const id = process.env.SHOPEE_APP_ID?.trim() ?? '';
-const secret = process.env.SHOPEE_SECRET?.trim() ?? '';
+const secret = (process.env.SHOPEE_SECRET || process.env.SHOPEE_APP_SECRET || '').trim();
 // Mostra só o tamanho, nunca o valor.
 console.log(`AppID: ${id ? `${id.length} caracteres` : 'VAZIO'} | Secret: ${secret ? `${secret.length} caracteres` : 'VAZIO'}`);
 if (/\D/.test(id)) console.log('Aviso: o AppID costuma ter só números; confira se copiou o campo certo.');

@@ -1,6 +1,7 @@
 // Recebe o texto colado no painel, separa os links da Shopee e filtra.
 // Sem API: tira repetidos, já enviados, inválidos e links sem comissão; o resto vira rascunho.
 // Com API: puxa nome, preço e foto do produto e aplica os filtros do config.js.
+import { linhasCsv } from './csv.js';
 import { motivosReprovacao, normalizar } from './filtro.js';
 import { textoOferta } from './formatar.js';
 import { converterLink, idsDoLink, lerPreco, linkAfiliado, temApi } from './oferta.js';
@@ -14,24 +15,7 @@ export function extrairLinks(texto) {
 // Lê o CSV de "Links em Lote" do painel de afiliados (Nome da Oferta, ..., Taxa de Comissão, Link da Oferta)
 // e devolve link → { nome, comissao, tipo }. Aceita campos entre aspas com quebra de linha.
 export function lerCsvShopee(texto) {
-  const linhas = [];
-  let campo = '';
-  let linha = [];
-  let aspas = false;
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-    if (aspas) {
-      if (c === '"' && texto[i + 1] === '"') (campo += '"'), i++;
-      else if (c === '"') aspas = false;
-      else campo += c;
-    } else if (c === '"') aspas = true;
-    else if (c === ',') linha.push(campo), (campo = '');
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && texto[i + 1] === '\n') i++;
-      linha.push(campo), linhas.push(linha), (linha = []), (campo = '');
-    } else campo += c;
-  }
-  if (campo || linha.length) linha.push(campo), linhas.push(linha);
+  const linhas = linhasCsv(texto);
 
   const cab = linhas.findIndex((l) => l.some((c) => /link da oferta/i.test(c)));
   const mapa = new Map();

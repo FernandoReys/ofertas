@@ -143,6 +143,20 @@
   .rapido .horario input { min-height: 42px; }
   .chip.agenda { color: #93c5fd; background: rgba(59, 130, 246, .12); border-color: rgba(59, 130, 246, .35); font-weight: 650; }
 
+  /* ---------- aba Produtos (CSV da Shopee) ---------- */
+  .filtro-produtos .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 10px; }
+  .filtro-produtos .campos .largo { grid-column: 1 / -1; }
+  .filtro-produtos label { margin-bottom: 10px; }
+  .filtro-produtos .resumo { margin-top: 10px; font-size: 13px; color: var(--fraco); }
+  .selecao { position: sticky; top: 118px; z-index: 5; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+  .selecao label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--texto); }
+  .marcar { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--laranja); }
+  .card.produto .rasc { grid-template-columns: 22px 72px 1fr; align-items: start; }
+  .card.produto .mini { width: 72px; height: 72px; }
+  .card.produto .numeros-produto { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card.produto.selecionado { border-color: var(--laranja); }
+  .card.produto .ver { font-size: 12.5px; color: var(--wa-link); text-decoration: none; display: inline-block; margin-top: 6px; }
+
   /* ---------- barra de baixo ---------- */
   .barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(15, 17, 21, .94);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--borda);
@@ -260,10 +274,12 @@
       <button class="aba" role="tab" data-aba="aprovada" aria-selected="false">Na fila <span class="n" id="n-aprovada">0</span></button>
       <button class="aba" role="tab" data-aba="enviada" aria-selected="false">Enviadas <span class="n" id="n-enviada">0</span></button>
       <button class="aba" role="tab" data-aba="rejeitada" aria-selected="false">Rejeitadas <span class="n" id="n-rejeitada">0</span></button>
+      <button class="aba" role="tab" data-aba="produtos" aria-selected="false">Produtos <span class="n" id="n-produtos">·</span></button>
     </nav>
   </div>
 </header>
 
+<input type="file" id="arquivo-csv" accept=".csv,text/csv" hidden>
 <main id="lista" aria-live="polite">
   <div class="esqueleto"></div><div class="esqueleto"></div>
 </main>
@@ -514,7 +530,8 @@
 </dialog>
 
 <script>
-const estado = { aba: 'pendentes', ofertas: [], info: {}, editando: null, carregado: false };
+const estado = { aba: 'pendentes', ofertas: [], info: {}, editando: null, carregado: false,
+  catalogo: null, selecionados: new Set(), resultadoImportar: null };
 const $ = (s) => document.querySelector(s);
 const icone = (nome, t = 18) => `<svg width="${t}" height="${t}"><use href="#i-${nome}"/></svg>`;
 
@@ -637,7 +654,7 @@ function renderTopo() {
 
 // ---------- cartões ----------
 function chips(o, posicao) {
-  const origem = { manual: 'manual', link: 'link colado' }[o.origem] || 'busca automática';
+  const origem = { manual: 'manual', link: 'link colado', csv: 'CSV da Shopee' }[o.origem] || 'busca automática';
   return `<div class="meta">
     ${o.status === 'aprovada' && o.agendadoPara ? `<span class="chip agenda">⏰ ${esc(quando(o.agendadoPara))}</span>` : ''}
     ${o.status === 'aprovada' && !o.agendadoPara ? `<span class="chip marca">${posicao}º na fila</span>` : ''}
@@ -646,6 +663,7 @@ function chips(o, posicao) {
     ${o.desconto > 0 ? `<span class="chip off">${o.desconto}% off</span>` : ''}
     ${o.comissao ? `<span class="chip">comissão ${pct(o.comissao)}</span>` : ''}
     ${o.tipo === 'categoria' ? '<span class="chip alerta">link de categoria</span>' : ''}
+    ${!o.imagem && o.origem === 'csv' && o.status !== 'enviada' ? '<span class="chip alerta">sem foto</span>' : ''}
     <span class="chip">${esc(o.categoria && o.categoria !== 'Manual' ? o.categoria : origem)}</span>
   </div>`;
 }
@@ -748,6 +766,7 @@ const VAZIO = {
 
 function render() {
   renderTopo();
+  if (estado.aba === 'produtos') return renderProdutos();
   if (!estado.carregado) return;
   // Guarda o que está digitado nos cartões de rascunho para não perder ao atualizar.
   const digitado = {};
@@ -785,6 +804,135 @@ function render() {
   }
 }
 
+// ---------- aba Produtos: CSV da Shopee → filtro → aprovar (gera ofertas em Pendentes; nada é enviado) ----------
+const ORDEM_NOME = { vendas: 'Mais vendidos', comissao: 'Maior comissão', preco: 'Menor preço' };
+const STATUS_PRODUTO = { novo: ['novo', ''], aprovado: ['aprovado', 'off'], postado: ['postado', 'marca'] };
+const vendasBR = (n) => (n >= 1000 ? `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : String(n ?? 0));
+
+function cardProduto(p) {
+  const id = esc(p.id);
+  const sel = estado.selecionados.has(p.id);
+  const [rotulo, classe] = STATUS_PRODUTO[p.status] ?? [p.status, ''];
+  const mini = p.imagem
+    ? `<img class="mini" src="${esc(p.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<div class="mini vazia">${icone('foto', 22)}</div>`;
+  return `<article class="card produto ${sel ? 'selecionado' : ''}" data-produto="${id}">
+    <div class="rasc">
+      <input type="checkbox" class="marcar" data-marcar="${id}" aria-label="Selecionar ${esc(p.nome)}" ${sel ? 'checked' : ''}>
+      ${mini}
+      <div style="min-width:0">
+        <div class="nome">${esc(p.nome)}</div>
+        <div class="numeros-produto">
+          <span class="chip ${classe}">${rotulo}${p.status === 'postado' && p.postadoEm ? ` ${hora(p.postadoEm)}` : ''}</span>
+          <span class="chip marca">R$ ${precoBR(p.preco)}</span>
+          <span class="chip">${vendasBR(p.vendas)} vendas</span>
+          <span class="chip off">comissão R$ ${precoBR(p.comissao) || '0,00'}${p.taxaComissao ? ` (${String(p.taxaComissao).replace('.', ',')}%)` : ''}</span>
+          ${p.imagem ? '' : '<span class="chip alerta">sem foto</span>'}
+        </div>
+        <div class="link">${esc(p.loja ?? '')}</div>
+        ${p.linkProduto ? `<a class="ver" href="${esc(p.linkProduto)}" target="_blank" rel="noopener">Ver na Shopee</a>` : ''}
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderProdutos() {
+  const c = estado.catalogo;
+  if (!c) {
+    $('#lista').innerHTML = '<div class="esqueleto" style="height:160px"></div>';
+    if (!estado.carregandoProdutos) carregarProdutos();
+    return;
+  }
+  const f = c.filtro;
+  const novos = c.produtos.filter((p) => p.status === 'novo');
+  const nSel = [...estado.selecionados].filter((id) => c.produtos.some((p) => p.id === id)).length;
+  let html = `<section class="bloco">
+      <h2>Importar produtos</h2>
+      <p>No painel de afiliados da Shopee, baixe o CSV de "Links de produtos em lote" e importe aqui. Nada é enviado: aprovar só cria a oferta em <b>Pendentes</b>.</p>
+      <button class="btn principal bloco-inteiro" data-acao="importar-csv" style="margin-top:12px">${icone('mais')}Importar CSV da Shopee</button>
+      <div class="resultado" id="resultado-importar" aria-live="polite" style="margin:10px 0 0">${estado.resultadoImportar ?? ''}</div>
+    </section>
+    <section class="bloco filtro-produtos">
+      <h2>Filtro</h2>
+      <form id="form-filtro" class="campos">
+        <label>Vendas mínimas <input name="vendasMinimas" inputmode="numeric" value="${esc(f.vendasMinimas)}"></label>
+        <label>Comissão mínima (R$) <input name="comissaoMinima" inputmode="decimal" value="${esc(String(f.comissaoMinima).replace('.', ','))}"></label>
+        <label>Preço máximo (R$) <input name="precoMaximo" inputmode="decimal" placeholder="sem limite" value="${f.precoMaximo ? esc(String(f.precoMaximo).replace('.', ',')) : ''}"></label>
+        <label>Ordenar <select name="ordem">${Object.entries(ORDEM_NOME).map(([v, n]) => `<option value="${v}" ${f.ordem === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="largo">Buscar por nome <input name="nome" type="search" placeholder="ex.: calça jeans" value="${esc(f.nome)}"></label>
+        <button class="btn largo" type="submit">Aplicar filtro</button>
+      </form>
+      <div class="resumo">${c.produtos.length} de ${c.total} produtos passam no filtro · ${c.contagem.novo} novos · ${c.contagem.aprovado} aprovados · ${c.contagem.postado} postados</div>
+    </section>`;
+  if (c.produtos.length) {
+    html += `<section class="bloco selecao">
+      <label><input type="checkbox" class="marcar" data-acao-marcar="todos" ${novos.length && novos.every((p) => estado.selecionados.has(p.id)) ? 'checked' : ''}>Todos os novos</label>
+      <button class="btn aprovar" data-acao="aprovar-produtos" ${nSel ? '' : 'disabled'}>Aprovar selecionados (${nSel})</button>
+    </section>`;
+    html += c.produtos.map(cardProduto).join('');
+  } else {
+    html += `<div class="vazio"><div class="ilustra">${icone('sacola', 28)}</div><b>${c.total ? 'Nenhum produto passa no filtro' : 'Nenhum produto importado'}</b><br>${c.total ? 'Diminua as vendas ou a comissão mínima.' : 'Toque em <b>Importar CSV da Shopee</b>.'}</div>`;
+  }
+  $('#lista').innerHTML = html;
+}
+
+async function carregarProdutos() {
+  estado.carregandoProdutos = true;
+  try {
+    estado.catalogo = await api('/api/produtos');
+  } catch (e) {
+    estado.catalogo = null;
+    $('#lista').innerHTML = `<div class="vazio"><b>Não consegui carregar os produtos</b><br>${esc(e.message)}</div>`;
+    return;
+  } finally {
+    estado.carregandoProdutos = false;
+  }
+  $('#n-produtos').textContent = estado.catalogo.contagem.novo;
+  if (estado.aba === 'produtos') renderProdutos();
+}
+
+async function importarCsv(arquivo) {
+  if (!arquivo) return;
+  if (arquivo.size > 3_000_000) return avisar('Arquivo grande demais (máx. 3 MB).');
+  estado.resultadoImportar = 'Importando…';
+  renderProdutos();
+  try {
+    const r = await post('/api/produtos/importar', { texto: await arquivo.text() });
+    const motivos = r.motivos.map((m) => `<li>Linha ${m.linha}${m.nome ? ` (${esc(m.nome.slice(0, 40))})` : ''}: ${esc(m.motivo)}</li>`).join('');
+    estado.resultadoImportar = `<b>${r.novos} novos · ${r.atualizados} atualizados · ${r.ignorados} ignorados</b><br>${r.passamNoFiltro} passam no filtro atual.${motivos ? `<ul>${motivos}</ul>` : ''}`;
+    await carregarProdutos();
+  } catch (e) {
+    estado.resultadoImportar = `<span class="erro">${esc(e.message)}</span>`;
+    renderProdutos();
+  }
+}
+
+async function aprovarProdutosSelecionados(botao, ids = [...estado.selecionados], confirmar = false) {
+  if (!ids.length) return;
+  botao.disabled = true;
+  try {
+    const r = await post('/api/produtos/aprovar', { ids, confirmar });
+    if (r.precisaConfirmar.length) {
+      const nomes = r.precisaConfirmar.map((p) => `• ${p.nome.slice(0, 50)}${p.postadoEm ? ` (postado ${hora(p.postadoEm)})` : ''}`).join('\n');
+      if (confirm(`Estes produtos JÁ FORAM POSTADOS no grupo:\n${nomes}\n\nGerar a oferta de novo mesmo assim?`)) {
+        const r2 = await post('/api/produtos/aprovar', { ids: r.precisaConfirmar.map((p) => p.id), confirmar: true });
+        r.geradas += r2.geradas;
+        r.erros.push(...r2.erros);
+      }
+    }
+    const partes = [`${r.geradas} oferta(s) criada(s) em Pendentes`];
+    if (r.jaNaFila.length) partes.push(`${r.jaNaFila.length} já estava(m) lá`);
+    if (r.erros.length) partes.push(`${r.erros.length} com erro: ${r.erros[0].motivo}`);
+    avisar(partes.join(' · '));
+    estado.selecionados.clear();
+    await Promise.all([carregarProdutos(), carregar()]);
+  } catch (e) {
+    avisar(e.message);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 let carregando = false;
 async function carregar() {
   if (carregando) return;
@@ -796,6 +944,7 @@ async function carregar() {
     estado.info = j.info;
     estado.carregado = true;
     render();
+    if (!estado.catalogo && !estado.carregandoProdutos) carregarProdutos(); // número da aba Produtos
   } catch (e) {
     if (!estado.carregado) $('#lista').innerHTML = `<div class="vazio"><div class="ilustra">${icone('atualizar', 28)}</div><b>Não consegui carregar</b><br>${esc(e.message)}</div>`;
   } finally {
@@ -1533,7 +1682,34 @@ $('#a-buscar').onclick = async (ev) => {
 
 // ---------- eventos ----------
 document.querySelectorAll('.aba').forEach((b) => (b.onclick = () => { estado.aba = b.dataset.aba; render(); window.scrollTo({ top: 0 }); }));
-$('#atualizar').onclick = carregar;
+$('#atualizar').onclick = () => { carregar(); if (estado.aba === 'produtos') carregarProdutos(); };
+$('#arquivo-csv').addEventListener('change', (ev) => { importarCsv(ev.target.files[0]); ev.target.value = ''; });
+$('#lista').addEventListener('submit', async (ev) => {
+  if (ev.target.id !== 'form-filtro') return;
+  ev.preventDefault();
+  const dados = Object.fromEntries(new FormData(ev.target));
+  try {
+    estado.catalogo = await post('/api/produtos/filtro', dados, 'PUT');
+    $('#n-produtos').textContent = estado.catalogo.contagem.novo;
+    renderProdutos();
+  } catch (e) {
+    avisar(e.message);
+  }
+});
+$('#lista').addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.matches('#form-filtro select')) return t.form.requestSubmit();
+  if (t.dataset.marcar) {
+    t.checked ? estado.selecionados.add(t.dataset.marcar) : estado.selecionados.delete(t.dataset.marcar);
+    return renderProdutos();
+  }
+  if (t.dataset.acaoMarcar === 'todos') {
+    for (const p of estado.catalogo.produtos.filter((x) => x.status === 'novo')) {
+      t.checked ? estado.selecionados.add(p.id) : estado.selecionados.delete(p.id);
+    }
+    renderProdutos();
+  }
+});
 $('#lista').addEventListener('click', (ev) => {
   const ver = ev.target.closest('a[data-ver]');
   if (ver) estado.voltarPara = ver.dataset.ver;
@@ -1545,6 +1721,8 @@ $('#lista').addEventListener('click', (ev) => {
     editar: () => abrirEditor(o),
     'aprovar-rapido': () => aprovarRapido(id, b),
     'aprovar-todas': () => aprovarTodas(b),
+    'importar-csv': () => $('#arquivo-csv').click(),
+    'aprovar-produtos': () => aprovarProdutosSelecionados(b),
     excluir: () => excluir(id),
     teste: () => pedirAoBot('teste', id),
     'enviar-agora': () => pedirAoBot('enviar-agora'),
@@ -1572,7 +1750,7 @@ $('#lista').addEventListener('keydown', (ev) => {
 
 // Atualiza ao voltar para o app e a cada 30 s (sem atrapalhar quem está digitando).
 const ocupado = () => $('#editor').open || $('#ajustes').open || $('#colar').open || $('#whats').open || $('#editor-img').open || !$('#login').classList.contains('oculto') ||
-  document.activeElement?.matches?.('.rapido input, .nome-campo');
+  document.activeElement?.matches?.('.rapido input, .nome-campo, #form-filtro input');
 function voltarDoProduto() {
   const cartao = document.querySelector(`#lista .card[data-id="${CSS.escape(estado.voltarPara)}"]`);
   estado.voltarPara = null;
