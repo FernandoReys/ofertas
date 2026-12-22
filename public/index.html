@@ -127,6 +127,14 @@
   .rasc .mini.vazia { display: grid; place-items: center; color: var(--mais-fraco); }
   .rasc .nome { font-weight: 650; font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rasc .nome.falta { color: var(--amarelo); font-weight: 500; }
+  .rasc .nome-campo { width: 100%; font: inherit; font-weight: 650; font-size: 14.5px; line-height: 1.35; resize: none; min-height: 0;
+    padding: 6px 8px; border-radius: 10px; }
+  .rasc .nome-campo.falta { border-color: var(--amarelo); }
+  .rasc a.mini-link { display: block; position: relative; }
+  .rasc a.mini-link::after { content: 'ver'; position: absolute; right: 4px; bottom: 4px; font-size: 11px; font-weight: 700;
+    background: rgba(0, 0, 0, .65); color: #fff; padding: 2px 6px; border-radius: 6px; }
+  .btn.ver-produto { text-decoration: none; }
+  .card.voltou { outline: 2px solid var(--marca); outline-offset: -2px; }
   .rasc .link { font-size: 12px; color: var(--mais-fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
   .rapido { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; }
   .rapido input { min-height: 46px; }
@@ -647,13 +655,14 @@ function cardRascunho(o) {
   const mini = o.imagem
     ? `<img class="mini" src="${esc(o.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'mini vazia\\'></div>'">`
     : `<div class="mini vazia">${icone('foto', 24)}</div>`;
+  const link = esc(o.link);
   return `<article class="card" data-id="${id}">
     ${chips(o)}
     <div class="rasc">
-      ${mini}
+      <a class="mini-link" href="${link}" target="_blank" rel="noopener" data-ver="${id}" aria-label="Ver produto na Shopee">${mini}</a>
       <div style="min-width:0">
-        <div class="nome ${o.nome ? '' : 'falta'}">${o.nome ? esc(o.nome) : 'Sem nome: toque em Detalhes'}</div>
-        <div class="link">${esc(o.link)}</div>
+        <textarea class="nome-campo ${o.nome ? '' : 'falta'}" data-campo="nome" rows="2" placeholder="Nome do produto (veja em Ver produto)" aria-label="Nome do produto">${esc(o.nome ?? '')}</textarea>
+        <div class="link">${link}</div>
       </div>
     </div>
     <div class="rapido">
@@ -663,10 +672,11 @@ function cardRascunho(o) {
     </div>
     <div class="acoes">
       <button class="btn perigo" data-acao="rejeitada" data-id="${id}">Rejeitar</button>
-      <button class="btn" data-acao="editar" data-id="${id}">Detalhes</button>
+      <a class="btn ver-produto" href="${link}" target="_blank" rel="noopener" data-ver="${id}">Ver produto</a>
       <button class="btn aprovar" data-acao="aprovar-rapido" data-id="${id}">Aprovar</button>
     </div>
     <div class="mais">
+      <button data-acao="editar" data-id="${id}">Detalhes</button>
       <button data-acao="excluir" data-id="${id}" class="perigo">${icone('lixo', 16)}Excluir</button>
     </div>
   </article>`;
@@ -742,8 +752,8 @@ function render() {
   // Guarda o que está digitado nos cartões de rascunho para não perder ao atualizar.
   const digitado = {};
   document.querySelectorAll('.card[data-id] .rapido').forEach((r) => {
-    const id = r.closest('.card').dataset.id;
-    digitado[id] = Object.fromEntries([...r.querySelectorAll('input')].map((i) => [i.dataset.campo, i.value]));
+    const cartao = r.closest('.card');
+    digitado[cartao.dataset.id] = Object.fromEntries([...cartao.querySelectorAll('input[data-campo], textarea[data-campo]')].map((i) => [i.dataset.campo, i.value]));
   });
 
   const lista = ordenar(estado.ofertas.filter((o) => daAba(o, estado.aba)), estado.aba);
@@ -769,7 +779,7 @@ function render() {
   for (const [id, campos] of Object.entries(digitado)) {
     const cartao = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
     for (const [campo, v] of Object.entries(campos)) {
-      const input = cartao?.querySelector(`input[data-campo="${campo}"]`);
+      const input = cartao?.querySelector(`[data-campo="${campo}"]`);
       if (input) input.value = v;
     }
   }
@@ -828,14 +838,18 @@ async function aprovarRapido(id, botao) {
   const preco = cartao.querySelector('[data-campo="preco"]').value.trim();
   const precoOriginal = cartao.querySelector('[data-campo="precoOriginal"]').value.trim();
   const horario = cartao.querySelector('[data-campo="horario"]').value;
-  if (!o.nome) return abrirEditor(o, { preco, precoOriginal });
+  const nome = cartao.querySelector('[data-campo="nome"]').value.trim();
+  if (!nome) {
+    cartao.querySelector('[data-campo="nome"]').focus();
+    return avisar('Escreva o nome do produto (toque em Ver produto para conferir)');
+  }
   if (!preco) {
     cartao.querySelector('[data-campo="preco"]').focus();
     return avisar('Digite o preço para aprovar');
   }
   botao.disabled = true;
   try {
-    const campos = { link: o.link, nome: o.nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
+    const campos = { link: o.link, nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
     await post(urlOferta(id), campos, 'PUT');
     await post(`${urlOferta(id)}/status`, { status: 'aprovada' });
     avisar(campos.agendadoPara ? `Aprovada: sobe ${quando(campos.agendadoPara)}` : 'Aprovada: entrou na fila de envio');
@@ -851,17 +865,18 @@ async function aprovarTodas(botao) {
   const prontos = [...document.querySelectorAll('.card[data-id] .rapido')]
     .map((r) => ({ cartao: r.closest('.card'), preco: r.querySelector('[data-campo="preco"]').value.trim(),
       precoOriginal: r.querySelector('[data-campo="precoOriginal"]').value.trim(),
-      horario: r.querySelector('[data-campo="horario"]').value }))
+      horario: r.querySelector('[data-campo="horario"]').value,
+      nome: r.closest('.card').querySelector('[data-campo="nome"]').value.trim() }))
     .map((x) => ({ ...x, o: estado.ofertas.find((o) => o.id === x.cartao.dataset.id) }))
-    .filter((x) => x.preco && x.o?.nome);
+    .filter((x) => x.preco && x.nome && x.o);
   if (!prontos.length) return avisar('Digite o preço em pelo menos uma oferta');
   botao.disabled = true;
   let ok = 0;
   const erros = [];
-  for (const { o, preco, precoOriginal, horario } of prontos) {
+  for (const { o, nome, preco, precoOriginal, horario } of prontos) {
     botao.textContent = `Aprovando ${ok + erros.length + 1} de ${prontos.length}…`;
     try {
-      const campos = { link: o.link, nome: o.nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
+      const campos = { link: o.link, nome, preco, precoOriginal, observacao: o.observacao, cupom: o.cupom, imagem: o.imagem, categoria: o.categoria, agendadoPara: proximaHora(horario) };
       await post(urlOferta(o.id), campos, 'PUT');
       await post(`${urlOferta(o.id)}/status`, { status: 'aprovada' });
       ok++;
@@ -1520,6 +1535,8 @@ $('#a-buscar').onclick = async (ev) => {
 document.querySelectorAll('.aba').forEach((b) => (b.onclick = () => { estado.aba = b.dataset.aba; render(); window.scrollTo({ top: 0 }); }));
 $('#atualizar').onclick = carregar;
 $('#lista').addEventListener('click', (ev) => {
+  const ver = ev.target.closest('a[data-ver]');
+  if (ver) estado.voltarPara = ver.dataset.ver;
   const b = ev.target.closest('button[data-acao]');
   if (!b) return;
   const { acao, id } = b.dataset;
@@ -1555,8 +1572,24 @@ $('#lista').addEventListener('keydown', (ev) => {
 
 // Atualiza ao voltar para o app e a cada 30 s (sem atrapalhar quem está digitando).
 const ocupado = () => $('#editor').open || $('#ajustes').open || $('#colar').open || $('#whats').open || $('#editor-img').open || !$('#login').classList.contains('oculto') ||
-  document.activeElement?.matches?.('.rapido input');
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !ocupado()) carregar(); });
+  document.activeElement?.matches?.('.rapido input, .nome-campo');
+function voltarDoProduto() {
+  const cartao = document.querySelector(`#lista .card[data-id="${CSS.escape(estado.voltarPara)}"]`);
+  estado.voltarPara = null;
+  if (!cartao) return false;
+  document.querySelectorAll('.card.voltou').forEach((c) => c.classList.remove('voltou'));
+  cartao.classList.add('voltou');
+  const nome = cartao.querySelector('[data-campo="nome"]');
+  const alvo = nome && !nome.value.trim() ? nome : cartao.querySelector('[data-campo="preco"]');
+  alvo?.focus();
+  cartao.scrollIntoView({ block: 'center' });
+  return true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (estado.voltarPara && voltarDoProduto()) return;
+  if (!ocupado()) carregar();
+});
 setInterval(() => { if (!document.hidden && !ocupado()) carregar(); }, 30000);
 // Link compartilhado com o app (Android: Compartilhar → Ofertas) chega como ?texto=...&url=...
 async function receberCompartilhado() {
